@@ -2,19 +2,25 @@ package com.gmail.blubberalls.MobPilot.nms;
 
 import com.gmail.blubberalls.MobPilot.MobController;
 import net.minecraft.world.entity.ai.control.LookControl;
+import net.minecraft.world.phys.Vec3;
 import org.bukkit.craftbukkit.entity.CraftMob;
+import org.jspecify.annotations.Nullable;
 
-public class LookControlWrapper extends LookControl {
+public class LookControlWrapper implements LookControl {
     private LookControl wrapped;
 
     public LookControlWrapper(MobController<?> controller) {
         CraftMob mob = (CraftMob) controller.getEntity();
-        super(mob.getHandle());
         wrapped = mob.getHandle().getLookControl();
     }
 
     public LookControl getWrapped() {
         return wrapped;
+    }
+
+    @Override
+    public void setLookAt(double v, double v1, double v2) {
+        wrapped.setLookAt(v, v1, v2);
     }
 
     @Override
@@ -31,17 +37,7 @@ public class LookControlWrapper extends LookControl {
     }
 
     @Override
-    public double getWantedX() {
-        return wrapped.getWantedX();
-    }
-
-    @Override
-    public double getWantedY() {
-        return wrapped.getWantedY();
-    }
-
-    @Override
-    public double getWantedZ() {
-        return wrapped.getWantedZ();
+    public @Nullable Vec3 getWantedPosition() {
+        return wrapped.getWantedPosition();
     }
 }

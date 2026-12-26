@@ -520,8 +520,7 @@ public class MobController<T extends Mob> implements Listener {
     protected void onStopJump() {}
 
     protected void onStartSneak() {
-        if (entity.getAmbientSound() != null)
-            entity.getWorld().playSound(entity, entity.getAmbientSound(), SoundCategory.NEUTRAL, 1f, 1f);
+        removePilot();
     }
 
     protected void onStopSneak() {}

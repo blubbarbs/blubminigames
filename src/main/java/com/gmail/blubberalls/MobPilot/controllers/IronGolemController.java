@@ -43,6 +43,8 @@ public class IronGolemController extends MobController<IronGolem> {
 
     @Override
     public void tick() {
+        super.tick();
+
         CraftIronGolem craftIronGolem = (CraftIronGolem) this.getEntity();
 
         if (craftIronGolem.getHandle().getOfferFlowerTick() == 0) {
