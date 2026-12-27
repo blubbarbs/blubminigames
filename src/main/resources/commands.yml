@@ -8,24 +8,23 @@ mobhunt:
         doublename:
           type: int
 
-test:
+blob:
   description: Test command
   subcommands:
-    choices:
+    test:
       description: Some choices
       arguments:
-        choice1:
+        number:
           type: choices
           choices: [1, 2, 3]
-        choice2:
+        color:
           type: choices
           choices: [red, green, blue]
-          required: false
-        choice3:
+        float:
           type: float
-          required: false
           min: -43
           max: 1000
-        choice4:
+        player:
           type: player
-          required: false
+        position:
+          type: pos

@@ -69,6 +69,8 @@ public class ArgumentTypes {
                 )
         );
         registerType("player", io.papermc.paper.command.brigadier.argument.ArgumentTypes.player());
+        registerType("pos", io.papermc.paper.command.brigadier.argument.ArgumentTypes.finePosition());
+        registerType("block_pos", io.papermc.paper.command.brigadier.argument.ArgumentTypes.blockPosition());
     }
 
     public static boolean isRegistered(String type) {

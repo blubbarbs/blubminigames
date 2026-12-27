@@ -1,7 +1,9 @@
 package com.gmail.blubberalls.command;
 
+import com.mojang.brigadier.LiteralMessage;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
@@ -11,6 +13,8 @@ import java.util.List;
 import java.util.function.Predicate;
 
 public class BrigadierCommandWrapper implements com.mojang.brigadier.Command<CommandSourceStack>, Predicate<CommandSourceStack> {
+    public static SimpleCommandExceptionType ERROR_UNIMPLEMENTED = new SimpleCommandExceptionType(new LiteralMessage("This command has not been implemented"));
+
     private Command command = null;
     private boolean hasSubcommands = false;
     private int requiredArguments = 0;
@@ -18,7 +22,6 @@ public class BrigadierCommandWrapper implements com.mojang.brigadier.Command<Com
 
     public BrigadierCommandWrapper(ConfigurationSection section) {
         configurationSection = section;
-
         hasSubcommands = section.contains("subcommands");
 
         if (section.contains("subcommands") && section.contains("arguments"))
@@ -69,7 +72,7 @@ public class BrigadierCommandWrapper implements com.mojang.brigadier.Command<Com
 
     public int run(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         if (command == null)
-            return com.mojang.brigadier.Command.SINGLE_SUCCESS;
+            throw ERROR_UNIMPLEMENTED.create();
 
         command.run(context);
         return com.mojang.brigadier.Command.SINGLE_SUCCESS;
