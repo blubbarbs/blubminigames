@@ -1,7 +1,7 @@
 package com.gmail.blubberalls.MobPilot.controllers;
 
 import com.gmail.blubberalls.MobPilot.MobController;
-import com.gmail.blubberalls.minigames.BlubMinigames;
+import com.gmail.blubberalls.minigames.Minigames;
 import com.gmail.blubberalls.util.Util;
 import net.kyori.adventure.util.TriState;
 import org.bukkit.Bukkit;
@@ -56,7 +56,7 @@ public class BreezeController extends MobController<Breeze> {
         isShooting = true;
         entity.setPose(Pose.SHOOTING);
         setImmobile(true);
-        shootingScheduler = Bukkit.getScheduler().scheduleSyncDelayedTask(BlubMinigames.getInstance(), () -> {
+        shootingScheduler = Bukkit.getScheduler().scheduleSyncDelayedTask(Minigames.getInstance(), () -> {
             isShooting = false;
             entity.setPose(Pose.STANDING);
             entity.launchProjectile(WindCharge.class);

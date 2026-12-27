@@ -2,7 +2,7 @@ package com.gmail.blubberalls.MobPilot.controllers;
 
 import com.destroystokyo.paper.event.entity.EndermanEscapeEvent;
 import com.gmail.blubberalls.MobPilot.MobController;
-import com.gmail.blubberalls.minigames.BlubMinigames;
+import com.gmail.blubberalls.minigames.Minigames;
 import io.papermc.paper.event.player.PlayerPickBlockEvent;
 import org.bukkit.*;
 import org.bukkit.attribute.Attribute;
@@ -19,7 +19,7 @@ import org.bukkit.util.BoundingBox;
 import org.bukkit.util.RayTraceResult;
 
 public class EndermanController extends MobController<Enderman> {
-    public static AttributeModifier AGGRESSIVE_SPEED_BOOST = new AttributeModifier(new NamespacedKey(BlubMinigames.getInstance(), "enderman_speed_modifier"), .15f, AttributeModifier.Operation.ADD_NUMBER);
+    public static AttributeModifier AGGRESSIVE_SPEED_BOOST = new AttributeModifier(new NamespacedKey(Minigames.getInstance(), "enderman_speed_modifier"), .15f, AttributeModifier.Operation.ADD_NUMBER);
 
     private int teleportRange;
 

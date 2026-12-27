@@ -1,7 +1,7 @@
 package com.gmail.blubberalls.MobPilot.controllers;
 
 import com.gmail.blubberalls.MobPilot.MobController;
-import com.gmail.blubberalls.minigames.BlubMinigames;
+import com.gmail.blubberalls.minigames.Minigames;
 import io.papermc.paper.event.entity.WardenAngerChangeEvent;
 import net.minecraft.server.level.ServerLevel;
 import org.bukkit.*;
@@ -85,7 +85,7 @@ public class WardenController extends MobController<Warden> {
     protected boolean launchSonicBoom() {
         entity.playEffect(EntityEffect.WARDEN_SONIC_ATTACK);
         entity.getWorld().playSound(entity, Sound.ENTITY_WARDEN_SONIC_CHARGE,3.0f, 3.0f);
-        sonicBoomScheduleID = Bukkit.getScheduler().scheduleSyncDelayedTask(BlubMinigames.getInstance(), this::sonicBoomProjectile, 34L);
+        sonicBoomScheduleID = Bukkit.getScheduler().scheduleSyncDelayedTask(Minigames.getInstance(), this::sonicBoomProjectile, 34L);
         return true;
     }
 

@@ -14,15 +14,18 @@ import java.util.function.Predicate;
 
 public class BrigadierCommandWrapper implements com.mojang.brigadier.Command<CommandSourceStack>, Predicate<CommandSourceStack> {
     public static SimpleCommandExceptionType ERROR_UNIMPLEMENTED = new SimpleCommandExceptionType(new LiteralMessage("This command has not been implemented"));
+    public static SimpleCommandExceptionType ERROR_PLAYER_ONLY = new SimpleCommandExceptionType(new LiteralMessage("This command may only be run by players"));
 
     private Command command = null;
     private boolean hasSubcommands = false;
+    private boolean playerOnly = true;
     private int requiredArguments = 0;
     private ConfigurationSection configurationSection;
 
     public BrigadierCommandWrapper(ConfigurationSection section) {
         configurationSection = section;
         hasSubcommands = section.contains("subcommands");
+        playerOnly = section.getBoolean("player-only", true);
 
         if (section.contains("subcommands") && section.contains("arguments"))
             throw new IllegalStateException("Cannot have both subcommands and arguments in the same command for " + section.getCurrentPath());
@@ -54,11 +57,18 @@ public class BrigadierCommandWrapper implements com.mojang.brigadier.Command<Com
         return hasSubcommands;
     }
 
+    public boolean isPlayerOnly() {
+        return playerOnly;
+    }
+
     public void setCommand(Command command) {
         this.command = command;
     }
 
     public boolean test(CommandSourceStack context) {
+        if (playerOnly && !(context.getExecutor() instanceof Player))
+            return false;
+
         String permission = configurationSection.getString("permission");
 
         if (permission != null && context.getExecutor() instanceof Player player && !player.hasPermission(permission))

@@ -1,7 +1,7 @@
 package com.gmail.blubberalls.MobPilot.controllers;
 
 import com.gmail.blubberalls.MobPilot.MobController;
-import com.gmail.blubberalls.minigames.BlubMinigames;
+import com.gmail.blubberalls.minigames.Minigames;
 import org.bukkit.*;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
@@ -50,7 +50,7 @@ public class SheepController extends MobController<Sheep> {
 
         setImmobile(true);
         entity.playEffect(EntityEffect.SHEEP_EAT_GRASS);
-        grazingScheduleID = Bukkit.getScheduler().scheduleSyncDelayedTask(BlubMinigames.getInstance(), this::onFinishGraze, 40L);
+        grazingScheduleID = Bukkit.getScheduler().scheduleSyncDelayedTask(Minigames.getInstance(), this::onFinishGraze, 40L);
         return true;
     }
 }

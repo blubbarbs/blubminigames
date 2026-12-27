@@ -1,10 +1,9 @@
 package com.gmail.blubberalls.minigames;
 
 import com.gmail.blubberalls.ezpdc.PDC;
-import com.jeff_media.morepersistentdatatypes.DataType;
-import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
+import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.HandlerList;
@@ -13,27 +12,46 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 public abstract class Minigame implements Listener {
-    public static PDC.Key<UUID> MINIGAME_KEY = new PDC.Key<UUID>("minigame", DataType.UUID);
-
     private String name;
+    private String minigameName;
     private String description;
     private UUID uuid;
     private ArrayList<Player> players = new ArrayList<>();
     private MinigameState state = MinigameState.LOBBY;
+    private World world;
 
-    public Minigame(String name, String description, UUID uuid) {
-        this.name = name;
+    protected Minigame(String sessionName, String minigameName) {
+        this.name = sessionName;
+        this.minigameName = minigameName;
         this.description = description;
-        this.uuid = uuid;
+        this.uuid = UUID.randomUUID();
+        Minigames.register(this);
+    }
+
+    public UUID getUUID() {
+        return uuid;
+    }
+
+    public List<Player> getPlayers() {
+        return (List<Player>) players.clone();
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public String getMinigameName() {
+        return minigameName;
     }
 
     public void start() {
         state = MinigameState.INITIALIZE;
 
-        Bukkit.getPluginManager().registerEvents(this, BlubMinigames.getInstance());
+        Bukkit.getPluginManager().registerEvents(this, Minigames.getInstance());
         initialize();
 
         state = MinigameState.RUNNING;
@@ -45,18 +63,19 @@ public abstract class Minigame implements Listener {
         deinitialize();
         HandlerList.unregisterAll(this);
 
-        state = MinigameState.DEINITIALIZE;
+        state = MinigameState.END;
+        Minigames.deregister(this);
     }
 
     public void addPlayer(Player player) {
         players.add(player);
-        PDC.set(player, MINIGAME_KEY, this.uuid);
+        PDC.set(player, Minigames.Keys.MINIGAME_KEY, this.uuid);
         initializePlayer(player);
     }
 
     public void removePlayer(Player player) {
         players.remove(player);
-        PDC.remove(player, MINIGAME_KEY);
+        PDC.remove(player, Minigames.Keys.MINIGAME_KEY);
         deinitializePlayer(player);
     }
 
@@ -75,7 +94,7 @@ public abstract class Minigame implements Listener {
 
     @EventHandler
     public void onPlayerJoin(PlayerJoinEvent event) {
-        if (PDC.has(event.getPlayer(), MINIGAME_KEY) && PDC.get(event.getPlayer(), MINIGAME_KEY) == this.uuid) {
+        if (PDC.has(event.getPlayer(), Minigames.Keys.MINIGAME_KEY) && PDC.get(event.getPlayer(), Minigames.Keys.MINIGAME_KEY) == this.uuid) {
             reinitializePlayer(event.getPlayer());
         }
     }

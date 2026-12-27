@@ -3,19 +3,17 @@ package com.gmail.blubberalls.MobPilot;
 import com.destroystokyo.paper.event.player.PlayerLaunchProjectileEvent;
 import com.gmail.blubberalls.MobPilot.nms.*;
 import com.gmail.blubberalls.ezpdc.PDC;
-import com.gmail.blubberalls.minigames.BlubMinigames;
+import com.gmail.blubberalls.minigames.Minigames;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.UseCooldown;
 import io.papermc.paper.event.entity.EntityEquipmentChangedEvent;
 import io.papermc.paper.event.player.PlayerPickBlockEvent;
-import io.papermc.paper.event.player.PlayerStopUsingItemEvent;
 import net.kyori.adventure.text.Component;
 import net.minecraft.world.entity.ai.goal.GoalSelector;
 import org.bukkit.*;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.craftbukkit.entity.CraftMob;
-import org.bukkit.entity.AbstractArrow;
 import org.bukkit.entity.Arrow;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
@@ -72,7 +70,7 @@ public class MobController<T extends Mob> implements Listener {
     public static PotionEffect INVISIBILITY_EFFECT = new PotionEffect(PotionEffectType.INVISIBILITY,
                                                         PotionEffect.INFINITE_DURATION, 1, false, false, false);
     public static ItemStack HELD_ITEM = ItemStack.of(Material.BREEZE_ROD);
-    public static PDC.Key<String> ABILITY_STRING_KEY = new PDC.Key<>(new NamespacedKey(BlubMinigames.getInstance(), "ability_key"), PersistentDataType.STRING);
+    public static PDC.Key<String> ABILITY_STRING_KEY = new PDC.Key<>(new NamespacedKey(Minigames.getInstance(), "ability_key"), PersistentDataType.STRING);
     public static int HELD_ITEM_HOTKEY = 8;
 
     static {
@@ -160,12 +158,12 @@ public class MobController<T extends Mob> implements Listener {
     }
 
     public MobController<T> setScale(float scale) {
-        scaleModifier = new AttributeModifier(new NamespacedKey(BlubMinigames.getInstance(), "scale_modifier"), scale - Attribute.SCALE.getDefaultValue(), AttributeModifier.Operation.ADD_SCALAR);
+        scaleModifier = new AttributeModifier(new NamespacedKey(Minigames.getInstance(), "scale_modifier"), scale - Attribute.SCALE.getDefaultValue(), AttributeModifier.Operation.ADD_SCALAR);
         return this;
     }
 
     public MobController<T> setReach(float reach) {
-        reachModifier = new AttributeModifier(new NamespacedKey(BlubMinigames.getInstance(), "reach_modifier"), reach - Attribute.ENTITY_INTERACTION_RANGE.getDefaultValue(), AttributeModifier.Operation.ADD_SCALAR);
+        reachModifier = new AttributeModifier(new NamespacedKey(Minigames.getInstance(), "reach_modifier"), reach - Attribute.ENTITY_INTERACTION_RANGE.getDefaultValue(), AttributeModifier.Operation.ADD_SCALAR);
         return this;
     }
 
@@ -258,8 +256,8 @@ public class MobController<T extends Mob> implements Listener {
         initializePlayerEquipment();
 
         entity.addPassenger(player);
-        Bukkit.getPluginManager().registerEvents(this, BlubMinigames.getInstance());
-        tickSchedulerID = Bukkit.getScheduler().scheduleSyncRepeatingTask(BlubMinigames.getInstance(), this::tick, 0L, 1L);
+        Bukkit.getPluginManager().registerEvents(this, Minigames.getInstance());
+        tickSchedulerID = Bukkit.getScheduler().scheduleSyncRepeatingTask(Minigames.getInstance(), this::tick, 0L, 1L);
         MobPilot.trackControllerInstance(player, this);
 
         onInitialize();
@@ -337,7 +335,7 @@ public class MobController<T extends Mob> implements Listener {
         abilityStack.setData(DataComponentTypes.ITEM_NAME, Component.text(name));
         abilityStack.setData(DataComponentTypes.CUSTOM_NAME, Component.text(name));
         abilityStack.setData(DataComponentTypes.USE_COOLDOWN, UseCooldown.useCooldown(cooldownSeconds)
-                .cooldownGroup(new NamespacedKey(BlubMinigames.getInstance(), abilityUUID.toString())).build());
+                .cooldownGroup(new NamespacedKey(Minigames.getInstance(), abilityUUID.toString())).build());
 
         abilityRunnables.put(abilityUUID, callback);
         abilityStacks.add(abilityStack);
@@ -364,7 +362,7 @@ public class MobController<T extends Mob> implements Listener {
             }
         };
 
-        BukkitTask task = bukkitRunnable.runTaskLater(BlubMinigames.getInstance(), tickDelay);
+        BukkitTask task = bukkitRunnable.runTaskLater(Minigames.getInstance(), tickDelay);
         activeTasks.add(task.getTaskId());
 
         return task;
@@ -379,7 +377,7 @@ public class MobController<T extends Mob> implements Listener {
             }
         };
 
-        BukkitTask task = bukkitRunnable.runTaskTimer(BlubMinigames.getInstance(), tickDelay, period);
+        BukkitTask task = bukkitRunnable.runTaskTimer(Minigames.getInstance(), tickDelay, period);
         activeTasks.add(task.getTaskId());
 
         return task;

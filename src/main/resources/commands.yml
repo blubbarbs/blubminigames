@@ -1,12 +1,16 @@
 mobhunt:
   subcommands:
-    createlobby:
+    create:
       description: Creates a lobby
       arguments:
         name:
           type: string
-        doublename:
-          type: int
+    join:
+      description: Joins an existing lobby
+      arguments:
+        name:
+          type: minigame
+          minigame_type: mobhunt
 
 blob:
   description: Test command

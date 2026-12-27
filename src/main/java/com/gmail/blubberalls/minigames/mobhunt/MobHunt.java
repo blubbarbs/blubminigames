@@ -1,26 +1,26 @@
 package com.gmail.blubberalls.minigames.mobhunt;
 
 import com.gmail.blubberalls.command.CommandLoader;
-import com.gmail.blubberalls.minigames.BlubMinigames;
+import com.gmail.blubberalls.minigames.Minigames;
 import com.gmail.blubberalls.minigames.Minigame;
 import com.gmail.blubberalls.minigames.mobhunt.command.CreateLobbyCommand;
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.builder.LiteralArgumentBuilder;
-import com.mojang.brigadier.tree.LiteralCommandNode;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
-import io.papermc.paper.command.brigadier.Commands;
-import org.bukkit.entity.Player;
 
+import java.util.HashMap;
+import java.util.List;
 import java.util.UUID;
 
 public class MobHunt extends Minigame {
-    public MobHunt() {
-        super("MobHunt", "MobHunt", UUID.randomUUID());
+    public static MobHunt create(String name) {
+        return new MobHunt(name);
+    }
+
+    protected MobHunt(String name) {
+        super(name, "mobhunt");
     }
 
     public static void buildCommands(CommandDispatcher<CommandSourceStack> dispatcher) {
-        CommandLoader.registerCommand(dispatcher, BlubMinigames.getInstance(), "mobhunt.createlobby", new CreateLobbyCommand());
+        CommandLoader.registerCommand(dispatcher, Minigames.getInstance(), "mobhunt.create", new CreateLobbyCommand());
     }
-
-
 }

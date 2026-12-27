@@ -1,7 +1,7 @@
 package com.gmail.blubberalls.MobPilot.controllers;
 
 import com.gmail.blubberalls.MobPilot.MobController;
-import com.gmail.blubberalls.minigames.BlubMinigames;
+import com.gmail.blubberalls.minigames.Minigames;
 import org.bukkit.Bukkit;
 import org.bukkit.Effect;
 import org.bukkit.Material;
@@ -83,10 +83,10 @@ public class BlazeController extends MobController<Blaze> {
 
     protected boolean shootAbility() {
         for (int i = 0; i < NUM_FIREBALLS - 1; i++) {
-            int id = Bukkit.getScheduler().scheduleSyncDelayedTask(BlubMinigames.getInstance(), this::shoot, i * (long) TICKS_BETWEEN_FIREBALLS);
+            int id = Bukkit.getScheduler().scheduleSyncDelayedTask(Minigames.getInstance(), this::shoot, i * (long) TICKS_BETWEEN_FIREBALLS);
             shootSchedulers[i] = id;
         }
-        shootSchedulers[NUM_FIREBALLS - 1] = Bukkit.getScheduler().scheduleSyncDelayedTask(BlubMinigames.getInstance(), () -> {
+        shootSchedulers[NUM_FIREBALLS - 1] = Bukkit.getScheduler().scheduleSyncDelayedTask(Minigames.getInstance(), () -> {
             shoot();
             setBlazeOnFire(false);
         }, (long) TICKS_BETWEEN_FIREBALLS * (NUM_FIREBALLS - 1));

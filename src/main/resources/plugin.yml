@@ -2,7 +2,7 @@ name: BlubMinigames
 prefix: BlubMinigames
 version: '${version}'
 
-main: com.gmail.blubberalls.minigames.BlubMinigames
+main: com.gmail.blubberalls.minigames.Minigames
 api-version: '26.2'
 load: POSTWORLD
 

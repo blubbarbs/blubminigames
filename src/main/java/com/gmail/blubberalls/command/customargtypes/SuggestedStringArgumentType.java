@@ -27,7 +27,7 @@ public class SuggestedStringArgumentType implements CustomArgumentType<String, S
 
     @Override
     public ArgumentType<String> getNativeType() {
-        return StringArgumentType.string();
+        return StringArgumentType.word();
     }
 
     @Override

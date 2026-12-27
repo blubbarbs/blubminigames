@@ -79,7 +79,7 @@ public class ArgumentTypes {
 
     public static ArgumentType<?> constructType(ConfigurationSection section) {
         if (!isRegistered(section.getString("type")))
-            return ARGUMENT_TYPES.get(null).apply(section);
+            throw new RuntimeException("Invalid type: " + section.getString("type"));
 
         return ARGUMENT_TYPES.get(section.getString("type")).apply(section);
     }
