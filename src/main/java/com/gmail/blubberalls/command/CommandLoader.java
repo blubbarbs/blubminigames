@@ -108,7 +108,7 @@ public class CommandLoader {
         if (!(node.getRequirement() instanceof BrigadierCommandWrapper wrapper))
             throw new RuntimeException("Command " +  commandPath + " is not a valid executable command");
 
-        wrapper.setCommand(command);
+        wrapper.setCommand(commandPath, command);
     }
 
 }

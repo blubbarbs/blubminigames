@@ -25,6 +25,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 public class Minigames extends JavaPlugin implements Listener {
@@ -88,16 +89,19 @@ public class Minigames extends JavaPlugin implements Listener {
     public void onEnable() {
         instance = this;
         Bukkit.getPluginManager().registerEvents(this, this);
+
         ArgumentTypes.registerType("minigame", (ConfigurationSection section) -> {
             String minigameType = section.getString("minigame_type", null);
-            return new MinigameArgumentType(minigameType);
+            MinigameState minigameState = section.contains("minigame_state") ? MinigameState.valueOf(section.getString("minigame_state").toUpperCase(Locale.ROOT)) : null;
+
+            return new MinigameArgumentType(minigameType, minigameState);
         });
+
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
             CommandDispatcher<CommandSourceStack> dispatcher = event.registrar().getDispatcher();
 
-            CommandLoader.loadCommands(event.registrar().getDispatcher(),  this);
-            MobHunt.buildCommands(event.registrar().getDispatcher());
-            CommandLoader.registerCommand(dispatcher, this, "blob.test", new TestCommand());
+            CommandLoader.loadCommands(dispatcher,  this);
+            MobHunt.buildCommands(dispatcher);
         });
 
     }

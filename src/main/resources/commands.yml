@@ -11,24 +11,4 @@ mobhunt:
         name:
           type: minigame
           minigame_type: mobhunt
-
-blob:
-  description: Test command
-  subcommands:
-    test:
-      description: Some choices
-      arguments:
-        number:
-          type: choices
-          choices: [1, 2, 3]
-        color:
-          type: choices
-          choices: [red, green, blue]
-        float:
-          type: float
-          min: -43
-          max: 1000
-        player:
-          type: player
-        position:
-          type: pos
+          minigame_state: lobby

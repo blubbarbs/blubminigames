@@ -48,6 +48,10 @@ public abstract class Minigame implements Listener {
         return minigameName;
     }
 
+    public MinigameState getState() {
+        return state;
+    }
+
     public void start() {
         state = MinigameState.INITIALIZE;
 

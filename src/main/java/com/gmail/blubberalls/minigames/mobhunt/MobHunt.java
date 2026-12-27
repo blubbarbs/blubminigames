@@ -1,9 +1,11 @@
 package com.gmail.blubberalls.minigames.mobhunt;
 
+import com.gmail.blubberalls.command.Command;
 import com.gmail.blubberalls.command.CommandLoader;
 import com.gmail.blubberalls.minigames.Minigames;
 import com.gmail.blubberalls.minigames.Minigame;
 import com.gmail.blubberalls.minigames.mobhunt.command.CreateLobbyCommand;
+import com.gmail.blubberalls.minigames.mobhunt.command.JoinLobbyCommand;
 import com.mojang.brigadier.CommandDispatcher;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 
@@ -22,5 +24,6 @@ public class MobHunt extends Minigame {
 
     public static void buildCommands(CommandDispatcher<CommandSourceStack> dispatcher) {
         CommandLoader.registerCommand(dispatcher, Minigames.getInstance(), "mobhunt.create", new CreateLobbyCommand());
+        CommandLoader.registerCommand(dispatcher, Minigames.getInstance(), "mobhunt.join", new JoinLobbyCommand());
     }
 }

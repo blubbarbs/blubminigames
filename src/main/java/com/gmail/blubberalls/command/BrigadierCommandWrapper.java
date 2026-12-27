@@ -17,6 +17,7 @@ public class BrigadierCommandWrapper implements com.mojang.brigadier.Command<Com
     public static SimpleCommandExceptionType ERROR_PLAYER_ONLY = new SimpleCommandExceptionType(new LiteralMessage("This command may only be run by players"));
 
     private Command command = null;
+    private String description = "";
     private boolean hasSubcommands = false;
     private boolean playerOnly = true;
     private int requiredArguments = 0;
@@ -26,6 +27,7 @@ public class BrigadierCommandWrapper implements com.mojang.brigadier.Command<Com
         configurationSection = section;
         hasSubcommands = section.contains("subcommands");
         playerOnly = section.getBoolean("player-only", true);
+        description = section.getString("description");
 
         if (section.contains("subcommands") && section.contains("arguments"))
             throw new IllegalStateException("Cannot have both subcommands and arguments in the same command for " + section.getCurrentPath());
@@ -49,6 +51,14 @@ public class BrigadierCommandWrapper implements com.mojang.brigadier.Command<Com
         }
     }
 
+    public ConfigurationSection getConfigurationSection() {
+        return configurationSection;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
     public int getRequiredArguments() {
         return requiredArguments;
     }
@@ -61,8 +71,9 @@ public class BrigadierCommandWrapper implements com.mojang.brigadier.Command<Com
         return playerOnly;
     }
 
-    public void setCommand(Command command) {
+    public void setCommand(String path, Command command) {
         this.command = command;
+        command.initialize(path, this);
     }
 
     public boolean test(CommandSourceStack context) {
