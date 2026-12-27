@@ -12,3 +12,20 @@ mobhunt:
           type: minigame
           minigame_type: mobhunt
           minigame_state: lobby
+sidebar:
+  subcommands:
+    <name>:
+      type: string
+      subcommands:
+        join:
+          description: Joins a sidebar
+        setline:
+          description: Sets a specific line
+        leave:
+          description: Leaves a sidebar
+    create:
+      description: Creates a new test sidebar
+      arguments:
+        name:
+          type: string
+          description: Name of the sidebar

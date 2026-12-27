@@ -2,6 +2,7 @@ package com.gmail.blubberalls.command;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.ArgumentType;
+import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.tree.ArgumentCommandNode;
@@ -21,15 +22,26 @@ import java.util.Locale;
 import java.util.Objects;
 
 public class CommandLoader {
-    private static LiteralCommandNode<CommandSourceStack> buildCommand(ConfigurationSection commandSection) {
-        LiteralArgumentBuilder<CommandSourceStack> builder = Commands.literal(commandSection.getName());
+    private static CommandNode<CommandSourceStack> buildCommand(ConfigurationSection commandSection) {
+        String name =  commandSection.getName();
+        ArgumentBuilder<CommandSourceStack, ?> builder;
+
+        if (name.startsWith("<") && name.endsWith(">")) {
+            name =  name.substring(1, name.length() - 1);
+            ArgumentType<?> argType = ArgumentTypes.constructType(commandSection);
+            builder = RequiredArgumentBuilder.argument(name, argType);
+        }
+        else {
+            builder = Commands.literal(commandSection.getName());
+        }
+
         BrigadierCommandWrapper wrapper = new BrigadierCommandWrapper(commandSection);
 
         builder.requires(wrapper);
         if (!wrapper.hasSubcommands() && wrapper.getRequiredArguments() == 0)
             builder.executes(wrapper);
 
-        LiteralCommandNode<CommandSourceStack> node = builder.build();
+        CommandNode<CommandSourceStack> node = builder.build();
 
         if (wrapper.hasSubcommands()) {
             ConfigurationSection subcommandsSection = commandSection.getConfigurationSection("subcommands");
@@ -93,7 +105,7 @@ public class CommandLoader {
             if (section == null)
                 continue;
 
-            LiteralCommandNode<CommandSourceStack> node = buildCommand(section);
+            CommandNode<CommandSourceStack> node = buildCommand(section);
 
             dispatcher.getRoot().addChild(node);
         }

@@ -5,6 +5,7 @@ import com.gmail.blubberalls.MobPilot.MobPilot;
 import com.gmail.blubberalls.command.ArgumentTypes;
 import com.gmail.blubberalls.command.CommandLoader;
 import com.gmail.blubberalls.ezpdc.PDC;
+import com.gmail.blubberalls.minigames.command.SidebarTestCommand;
 import com.gmail.blubberalls.minigames.command.TestCommand;
 import com.gmail.blubberalls.minigames.command.customargtypes.MinigameArgumentType;
 import com.gmail.blubberalls.minigames.mobhunt.MobHunt;

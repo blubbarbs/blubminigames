@@ -8,6 +8,7 @@ import com.gmail.blubberalls.minigames.mobhunt.command.CreateLobbyCommand;
 import com.gmail.blubberalls.minigames.mobhunt.command.JoinLobbyCommand;
 import com.mojang.brigadier.CommandDispatcher;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
+import org.bukkit.entity.Player;
 
 import java.util.HashMap;
 import java.util.List;
@@ -20,6 +21,11 @@ public class MobHunt extends Minigame {
 
     protected MobHunt(String name) {
         super(name, "mobhunt");
+    }
+
+    @Override
+    public void initializePlayer(Player player) {
+
     }
 
     public static void buildCommands(CommandDispatcher<CommandSourceStack> dispatcher) {

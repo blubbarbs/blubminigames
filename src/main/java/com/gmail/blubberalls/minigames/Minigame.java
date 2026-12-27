@@ -22,7 +22,6 @@ public abstract class Minigame implements Listener {
     private UUID uuid;
     private ArrayList<Player> players = new ArrayList<>();
     private MinigameState state = MinigameState.LOBBY;
-    private World world;
 
     protected Minigame(String sessionName, String minigameName) {
         this.name = sessionName;
@@ -89,22 +88,22 @@ public abstract class Minigame implements Listener {
         }
     }
 
-    public void initialize() {}
-    public void initializePlayer(Player player) {}
-    public void reinitializePlayer(Player player) {}
-    public void quitPlayer(Player player) {}
-    public void deinitializePlayer(Player player) {}
-    public void deinitialize() {}
+    protected void initialize() {}
+    protected void initializePlayer(Player player) {}
+    protected void reinitializePlayer(Player player) {}
+    protected void quitPlayer(Player player) {}
+    protected void deinitializePlayer(Player player) {}
+    protected void deinitialize() {}
 
     @EventHandler
-    public void onPlayerJoin(PlayerJoinEvent event) {
+    protected void onPlayerJoin(PlayerJoinEvent event) {
         if (PDC.has(event.getPlayer(), Minigames.Keys.MINIGAME_KEY) && PDC.get(event.getPlayer(), Minigames.Keys.MINIGAME_KEY) == this.uuid) {
             reinitializePlayer(event.getPlayer());
         }
     }
 
     @EventHandler
-    public void onPlayerQuit(PlayerQuitEvent event) {
+    protected void onPlayerQuit(PlayerQuitEvent event) {
         quitPlayer(event.getPlayer());
     }
 }

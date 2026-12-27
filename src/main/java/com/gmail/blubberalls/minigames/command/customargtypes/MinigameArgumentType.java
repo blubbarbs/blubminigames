@@ -72,6 +72,7 @@ public class MinigameArgumentType implements CustomArgumentType<Minigame, String
         Minigames.getActiveSessions().stream()
                 .filter(minigame -> this.minigameType == null || minigame.getMinigameName().toLowerCase(Locale.ROOT).equals(minigameType.toLowerCase(Locale.ROOT)))
                 .filter(minigame -> this.minigameState == null || minigame.getState() == this.minigameState)
+                .filter(minigame -> minigame.getName().toLowerCase(Locale.ROOT).startsWith(builder.getRemainingLowerCase()))
                 .forEach(minigame -> builder.suggest(minigame.getName()));
 
         return builder.buildFuture();

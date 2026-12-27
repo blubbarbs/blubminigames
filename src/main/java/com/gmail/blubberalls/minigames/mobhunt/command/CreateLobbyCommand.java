@@ -21,6 +21,5 @@ public class CreateLobbyCommand extends Command {
         MobHunt minigame = MobHunt.create(name);
 
         player.sendMessage("Created lobby " + name + " with UUID " + minigame.getUUID().toString());
-        player.sendMessage("ACTIVE SESSIONS: " + Minigames.getActiveSessions().size());
     }
 }
