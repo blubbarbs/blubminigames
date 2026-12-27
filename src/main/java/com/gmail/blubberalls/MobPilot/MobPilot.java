@@ -1,6 +1,5 @@
 package com.gmail.blubberalls.MobPilot;
 
-import com.gmail.blubberalls.MobPilot.command.DismountCommand;
 import com.gmail.blubberalls.MobPilot.controllers.*;
 import com.gmail.blubberalls.minigames.BlubMinigames;
 import org.bukkit.Sound;
@@ -54,10 +53,6 @@ public class MobPilot implements Listener {
 
     private static <T extends Entity> void register(Class<T> clazz, Function<T, MobController<? super T>> controllerFactory) {
         controllerFactories.put(clazz, entity -> controllerFactory.apply((T) entity));
-    }
-
-    public static void bukkitRegister() {
-        BlubMinigames.getInstance().registerCommand("dismount", new DismountCommand());
     }
 
     static void trackControllerInstance(Player player, MobController<?> controller) {

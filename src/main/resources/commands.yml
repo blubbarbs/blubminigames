@@ -1,0 +1,31 @@
+mobhunt:
+  subcommands:
+    createlobby:
+      description: Creates a lobby
+      arguments:
+        name:
+          type: string
+        doublename:
+          type: int
+
+test:
+  description: Test command
+  subcommands:
+    choices:
+      description: Some choices
+      arguments:
+        choice1:
+          type: choices
+          choices: [1, 2, 3]
+        choice2:
+          type: choices
+          choices: [red, green, blue]
+          required: false
+        choice3:
+          type: float
+          required: false
+          min: -43
+          max: 1000
+        choice4:
+          type: player
+          required: false

@@ -2,6 +2,10 @@ package com.gmail.blubberalls.minigames;
 
 import com.gmail.blubberalls.MobPilot.MobController;
 import com.gmail.blubberalls.MobPilot.MobPilot;
+import com.gmail.blubberalls.command.CommandLoader;
+import com.gmail.blubberalls.minigames.mobhunt.MobHunt;
+import io.papermc.paper.plugin.lifecycle.event.LifecycleEvent;
+import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Mob;
 import org.bukkit.event.EventHandler;
@@ -16,7 +20,11 @@ public class BlubMinigames extends JavaPlugin implements Listener {
     public void onEnable() {
         instance = this;
         Bukkit.getPluginManager().registerEvents(this, this);
-        MobPilot.bukkitRegister();
+        getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
+            CommandLoader.loadCommands(event.registrar().getDispatcher(),  this);
+            MobHunt.buildCommands(event.registrar().getDispatcher());
+        });
+
     }
 
     @Override

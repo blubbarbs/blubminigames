@@ -1,32 +1,26 @@
 package com.gmail.blubberalls.minigames.mobhunt;
 
+import com.gmail.blubberalls.command.CommandLoader;
+import com.gmail.blubberalls.minigames.BlubMinigames;
 import com.gmail.blubberalls.minigames.Minigame;
+import com.gmail.blubberalls.minigames.mobhunt.command.CreateLobbyCommand;
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.tree.LiteralCommandNode;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
+import io.papermc.paper.command.brigadier.Commands;
 import org.bukkit.entity.Player;
 
 import java.util.UUID;
 
 public class MobHunt extends Minigame {
-    public MobHunt(String name, String description, UUID uuid) {
+    public MobHunt() {
         super("MobHunt", "MobHunt", UUID.randomUUID());
     }
 
-    @Override
-    public void initializePlayer(Player player) {
-
+    public static void buildCommands(CommandDispatcher<CommandSourceStack> dispatcher) {
+        CommandLoader.registerCommand(dispatcher, BlubMinigames.getInstance(), "mobhunt.createlobby", new CreateLobbyCommand());
     }
 
-    @Override
-    public void reinitializePlayer(Player player) {
 
-    }
-
-    @Override
-    public void quitPlayer(Player player) {
-
-    }
-
-    @Override
-    public void deinitializePlayer(Player player) {
-
-    }
 }

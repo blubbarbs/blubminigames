@@ -1,0 +1,84 @@
+package com.gmail.blubberalls.command;
+
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.entity.Player;
+
+import java.util.Collections;
+import java.util.List;
+import java.util.function.Predicate;
+
+public class BrigadierCommandWrapper implements com.mojang.brigadier.Command<CommandSourceStack>, Predicate<CommandSourceStack> {
+    private Command command = null;
+    private boolean hasSubcommands = false;
+    private int requiredArguments = 0;
+    private ConfigurationSection configurationSection;
+
+    public BrigadierCommandWrapper(ConfigurationSection section) {
+        configurationSection = section;
+
+        hasSubcommands = section.contains("subcommands");
+
+        if (section.contains("subcommands") && section.contains("arguments"))
+            throw new IllegalStateException("Cannot have both subcommands and arguments in the same command for " + section.getCurrentPath());
+
+        if (section.contains("arguments")) {
+            ConfigurationSection argumentsSection = section.getConfigurationSection("arguments");
+            boolean requiredIntegrityCheck = true;
+
+            for (String argument : argumentsSection.getKeys(false)) {
+                ConfigurationSection argumentSection = argumentsSection.getConfigurationSection(argument);
+                boolean required = argumentSection.getBoolean("required", true);
+
+                if (!requiredIntegrityCheck && required)
+                    throw new IllegalStateException("Cannot have a required argument following a non required argument");
+
+                if (argumentSection.getBoolean("required", true))
+                    requiredArguments++;
+                else
+                    requiredIntegrityCheck = false;
+            }
+        }
+    }
+
+    public int getRequiredArguments() {
+        return requiredArguments;
+    }
+
+    public boolean hasSubcommands() {
+        return hasSubcommands;
+    }
+
+    public void setCommand(Command command) {
+        this.command = command;
+    }
+
+    public boolean test(CommandSourceStack context) {
+        String permission = configurationSection.getString("permission");
+
+        if (permission != null && context.getExecutor() instanceof Player player && !player.hasPermission(permission))
+            return false;
+
+        if (command == null)
+            return true;
+
+        return command.requires(context);
+    }
+
+    public int run(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        if (command == null)
+            return com.mojang.brigadier.Command.SINGLE_SUCCESS;
+
+        command.run(context);
+        return com.mojang.brigadier.Command.SINGLE_SUCCESS;
+    }
+
+    public List<String> getSuggestions(CommandContext<CommandSourceStack> context, String argument, String partial) {
+        if (this.command == null)
+            return Collections.emptyList();
+
+        return this.command.getSuggestions(context, argument, partial);
+    }
+}
