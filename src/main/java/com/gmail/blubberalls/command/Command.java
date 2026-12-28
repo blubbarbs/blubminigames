@@ -11,6 +11,7 @@ import io.papermc.paper.command.brigadier.Commands;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
+import org.bukkit.plugin.Plugin;
 
 import java.util.*;
 import java.util.function.Predicate;
@@ -29,6 +30,7 @@ public class Command {
         return DEFAULT_REQUIREMENT.testRequirement(command, source.getSender());
     };
 
+    private Plugin plugin;
     private ConfigurationSection section;
     private String name;
     private String tag;
@@ -45,7 +47,8 @@ public class Command {
     private SuggestionProvider<CommandSourceStack> tabCompleter = null;
     private Predicate<CommandSourceStack> requirement = (source) -> DEFAULT_REQUIREMENT.testRequirement(this, source.getSender());
 
-    public Command(Command parent, ConfigurationSection section) {
+    Command(Command parent, Plugin plugin, ConfigurationSection section) {
+        this.plugin = plugin;
         this.section = section;
         this.isLiteral = !(section.getName().startsWith("<") && section.getName().endsWith(">"));
         this.tag = section.getString("tag", null);
@@ -55,14 +58,10 @@ public class Command {
         this.isPlayerOnly = section.getBoolean("player_only", parent == null || parent.isPlayerOnly);
         this.description = section.getString("description");
         this.permission = section.getString("permission");
-        this.argumentType = isLiteral ? null : ArgumentTypes.constructType(section);
+        this.argumentType = isLiteral ? null : CommandLoader.constructArgumentType(this);
 
         populateBranches();
         populateSequence();
-    }
-
-    public Command(ConfigurationSection section) {
-        this(null, section);
     }
 
     private void populateSequence() {
@@ -97,6 +96,14 @@ public class Command {
 
             createChild(branchSection);
         }
+    }
+
+    ConfigurationSection getConfigurationSection() {
+        return section;
+    }
+
+    public Plugin getPlugin() {
+        return plugin;
     }
 
     public String getName() {
@@ -148,7 +155,7 @@ public class Command {
     }
 
     public Command createChild(ConfigurationSection section) {
-        Command child = new Command(this, section);
+        Command child = new Command(this, this.plugin, section);
         children.put(child.name, child);
 
         return child;

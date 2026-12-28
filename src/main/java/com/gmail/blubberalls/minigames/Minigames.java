@@ -2,7 +2,6 @@ package com.gmail.blubberalls.minigames;
 
 import com.gmail.blubberalls.MobPilot.MobController;
 import com.gmail.blubberalls.MobPilot.MobPilot;
-import com.gmail.blubberalls.command.ArgumentTypes;
 import com.gmail.blubberalls.command.CommandLoader;
 import com.gmail.blubberalls.ezpdc.PDC;
 import com.gmail.blubberalls.minigames.command.customargtypes.MinigameArgumentType;
@@ -89,7 +88,7 @@ public class Minigames extends JavaPlugin implements Listener {
         instance = this;
         Bukkit.getPluginManager().registerEvents(this, this);
 
-        ArgumentTypes.registerType("minigame", (ConfigurationSection section) -> {
+        CommandLoader.registerArgumentType(this, "minigame", (ConfigurationSection section) -> {
             String minigameType = section.getString("minigame_type", null);
             MinigameState minigameState = section.contains("minigame_state") ? MinigameState.valueOf(section.getString("minigame_state").toUpperCase(Locale.ROOT)) : null;
 

@@ -1,22 +1,90 @@
 package com.gmail.blubberalls.command;
 
+import com.gmail.blubberalls.command.customargtypes.ChoiceStringArgumentType;
+import com.gmail.blubberalls.command.customargtypes.SuggestedStringArgumentType;
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.tree.CommandNode;
+import com.mojang.brigadier.arguments.*;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.Plugin;
+import org.codehaus.plexus.util.cli.Arg;
 
 import java.io.InputStreamReader;
 import java.io.Reader;
 import java.util.*;
+import java.util.function.Function;
 
 public class CommandLoader {
+    public interface ArgTypeFactory extends Function<ConfigurationSection, ArgumentType<?>> {}
+
     private static HashMap<Plugin, List<Command>> COMMAND_ROOTS = new HashMap<>();
     private static HashMap<Plugin, HashMap<String, Command>> COMMAND_TAGS = new HashMap<>();
+    private static final HashMap<String, ArgTypeFactory> DEFAULT_ARGUMENT_TYPES = new HashMap<>();
+    private static final HashMap<Plugin, HashMap<String, ArgTypeFactory>> ARGUMENT_TYPES = new HashMap<>();
 
-    private static void loadCommands(Plugin plugin) {
+    private static void registerDefaultType(String name, ArgumentType<?> type) {
+        DEFAULT_ARGUMENT_TYPES.put(name, _ -> type);
+    }
+
+    private static void registerDefaultType(String name, ArgTypeFactory factory) {
+        DEFAULT_ARGUMENT_TYPES.put(name, factory);
+    }
+
+    static {
+        registerDefaultType(null, StringArgumentType.word());
+        registerDefaultType("string", (ConfigurationSection section) -> {
+            if (section.contains("suggestions")) {
+                List<String> suggestions = section.getStringList("suggestions");
+                return new SuggestedStringArgumentType(suggestions);
+            }
+            else {
+                return StringArgumentType.word();
+            }
+        });
+        registerDefaultType("choices", (ConfigurationSection section) -> {
+            if (section.contains("choices")) {
+                List<String> choices = section.getStringList("choices");
+                return new ChoiceStringArgumentType(choices);
+            }
+            else {
+                return StringArgumentType.word();
+            }
+        });
+        registerDefaultType("greedy_string", StringArgumentType.greedyString());
+        registerDefaultType("quoted_string", StringArgumentType.string());
+        registerDefaultType("bool", BoolArgumentType.bool());
+        registerDefaultType("int", (ConfigurationSection section) ->
+                IntegerArgumentType.integer(
+                        section.getInt("min", Integer.MIN_VALUE),
+                        section.getInt("max", Integer.MAX_VALUE)
+                )
+        );
+        registerDefaultType("long", (ConfigurationSection section) ->
+                LongArgumentType.longArg(
+                        section.getLong("min", Long.MIN_VALUE),
+                        section.getLong("max", Long.MAX_VALUE)
+                )
+        );
+        registerDefaultType("float", (ConfigurationSection section) ->
+                FloatArgumentType.floatArg(
+                        (float) section.getDouble("min", -Float.MAX_VALUE),
+                        (float) section.getDouble("max", Float.MAX_VALUE)
+                )
+        );
+        registerDefaultType("double", (ConfigurationSection section) ->
+                DoubleArgumentType.doubleArg(
+                        section.getDouble("min", -Double.MAX_VALUE),
+                        section.getDouble("max", Double.MAX_VALUE)
+                )
+        );
+        registerDefaultType("player", io.papermc.paper.command.brigadier.argument.ArgumentTypes.player());
+        registerDefaultType("pos", io.papermc.paper.command.brigadier.argument.ArgumentTypes.finePosition());
+        registerDefaultType("block_pos", io.papermc.paper.command.brigadier.argument.ArgumentTypes.blockPosition());
+    }
+
+    private static void reloadPlugin(Plugin plugin) {
         if (!COMMAND_ROOTS.containsKey(plugin)) {
             COMMAND_ROOTS.put(plugin, new ArrayList<>());
             COMMAND_TAGS.put(plugin, new HashMap<>());
@@ -24,6 +92,7 @@ public class CommandLoader {
         else {
             COMMAND_ROOTS.get(plugin).clear();
             COMMAND_TAGS.get(plugin).clear();
+            ARGUMENT_TYPES.get(plugin).clear();
         }
 
         List<Command> commands = COMMAND_ROOTS.get(plugin);
@@ -38,7 +107,7 @@ public class CommandLoader {
             if (section == null)
                 continue;
 
-            Command command = new Command(section);
+            Command command = new Command(null, plugin, section);
 
             if (!command.isLiteral())
                 throw new RuntimeException("Cannot have a non literal node as a root");
@@ -52,7 +121,7 @@ public class CommandLoader {
 
     public static Command getCommand(Plugin plugin, String commandPath) {
         if (!COMMAND_ROOTS.containsKey(plugin))
-            loadCommands(plugin);
+            reloadPlugin(plugin);
 
         Queue<String> pathQueue = new LinkedList<>(Arrays.asList(commandPath.split("\\.")));
 
@@ -75,7 +144,7 @@ public class CommandLoader {
 
     public static void buildCommands(CommandDispatcher<CommandSourceStack> dispatcher, Plugin plugin) {
         if (!COMMAND_ROOTS.containsKey(plugin))
-            loadCommands(plugin);
+            reloadPlugin(plugin);
 
         for (Command command : COMMAND_ROOTS.get(plugin)) {
             command.build();
@@ -83,4 +152,32 @@ public class CommandLoader {
         }
     }
 
+    public static void registerArgumentType(Plugin plugin, String name, ArgTypeFactory factory) {
+        if (!ARGUMENT_TYPES.containsKey(plugin))
+            ARGUMENT_TYPES.put(plugin, new HashMap<>());
+
+        ARGUMENT_TYPES.get(plugin).put(name, factory);
+    }
+
+    public static void registerArgumentType(Plugin plugin, String name, ArgumentType<?> type) {
+        if (!ARGUMENT_TYPES.containsKey(plugin))
+            ARGUMENT_TYPES.put(plugin, new HashMap<>());
+
+        ARGUMENT_TYPES.get(plugin).put(name, section -> type);
+    }
+
+    static ArgumentType<?> constructArgumentType(Command command) {
+        if (command.isLiteral())
+            return null;
+
+        ConfigurationSection section = command.getConfigurationSection();
+        String type = section.getString("type");
+        HashMap<String, ArgTypeFactory> pluginTypes = ARGUMENT_TYPES.get(command.getPlugin());
+        ArgTypeFactory factory = pluginTypes.containsKey(type) ? pluginTypes.get(type) : DEFAULT_ARGUMENT_TYPES.get(type);
+
+        if (factory == null)
+            throw new RuntimeException("Cannot find argument type for " + type);
+
+        return factory.apply(section);
+    }
 }
