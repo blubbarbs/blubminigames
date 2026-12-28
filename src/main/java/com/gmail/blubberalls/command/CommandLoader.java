@@ -92,7 +92,6 @@ public class CommandLoader {
         else {
             COMMAND_ROOTS.get(plugin).clear();
             COMMAND_TAGS.get(plugin).clear();
-            ARGUMENT_TYPES.get(plugin).clear();
         }
 
         List<Command> commands = COMMAND_ROOTS.get(plugin);
@@ -172,7 +171,7 @@ public class CommandLoader {
 
         ConfigurationSection section = command.getConfigurationSection();
         String type = section.getString("type");
-        HashMap<String, ArgTypeFactory> pluginTypes = ARGUMENT_TYPES.get(command.getPlugin());
+        HashMap<String, ArgTypeFactory> pluginTypes = ARGUMENT_TYPES.getOrDefault(command.getPlugin(), DEFAULT_ARGUMENT_TYPES);
         ArgTypeFactory factory = pluginTypes.containsKey(type) ? pluginTypes.get(type) : DEFAULT_ARGUMENT_TYPES.get(type);
 
         if (factory == null)
