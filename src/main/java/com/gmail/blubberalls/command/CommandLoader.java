@@ -1,15 +1,8 @@
 package com.gmail.blubberalls.command;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.ArgumentType;
-import com.mojang.brigadier.builder.ArgumentBuilder;
-import com.mojang.brigadier.builder.LiteralArgumentBuilder;
-import com.mojang.brigadier.builder.RequiredArgumentBuilder;
-import com.mojang.brigadier.tree.ArgumentCommandNode;
 import com.mojang.brigadier.tree.CommandNode;
-import com.mojang.brigadier.tree.LiteralCommandNode;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
-import io.papermc.paper.command.brigadier.Commands;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -20,15 +13,21 @@ import java.io.Reader;
 import java.util.*;
 
 public class CommandLoader {
-    private static HashMap<Plugin, List<CommandBuilderNode>> COMMAND_ROOTS = new HashMap<>();
+    private static HashMap<Plugin, List<Command>> COMMAND_ROOTS = new HashMap<>();
+    private static HashMap<Plugin, HashMap<String, Command>> COMMAND_TAGS = new HashMap<>();
 
-    private static void loadCommands(CommandDispatcher<CommandSourceStack> dispatcher, Plugin plugin) {
-        if (!COMMAND_ROOTS.containsKey(plugin))
+    private static void loadCommands(Plugin plugin) {
+        if (!COMMAND_ROOTS.containsKey(plugin)) {
             COMMAND_ROOTS.put(plugin, new ArrayList<>());
-        else
+            COMMAND_TAGS.put(plugin, new HashMap<>());
+        }
+        else {
             COMMAND_ROOTS.get(plugin).clear();
+            COMMAND_TAGS.get(plugin).clear();
+        }
 
-        List<CommandBuilderNode> commands = COMMAND_ROOTS.get(plugin);
+        List<Command> commands = COMMAND_ROOTS.get(plugin);
+        HashMap<String, Command> commandTags = COMMAND_TAGS.get(plugin);
         Reader reader = new InputStreamReader(Objects.requireNonNull(plugin.getResource("commands.yml")));
         FileConfiguration config = YamlConfiguration.loadConfiguration(reader);
         ConfigurationSection commandsSection = config.getRoot();
@@ -39,51 +38,48 @@ public class CommandLoader {
             if (section == null)
                 continue;
 
-            CommandBuilderNode node = new CommandBuilderNode(section);
+            Command command = new Command(section);
 
-            if (!node.isLiteral)
+            if (!command.isLiteral())
                 throw new RuntimeException("Cannot have a non literal node as a root");
 
-            commands.add(node);
+            if (command.getTag() != null)
+                commandTags.put(command.getTag(), command);
+
+            commands.add(command);
         }
     }
 
-    public static void registerCommand(CommandDispatcher<CommandSourceStack> dispatcher, Plugin plugin, String commandPath, Command command) {
+    public static Command getCommand(Plugin plugin, String commandPath) {
         if (!COMMAND_ROOTS.containsKey(plugin))
-            loadCommands(dispatcher, plugin);
+            loadCommands(plugin);
 
-        Queue<String> pathQueue = new LinkedList<>();
-        for (String pathComponent : commandPath.split("\\.")) {
-            pathQueue.add(pathComponent);
-        }
+        Queue<String> pathQueue = new LinkedList<>(Arrays.asList(commandPath.split("\\.")));
 
-        CommandBuilderNode foundRoot = null;
+        Command command = null;
         String rootName = pathQueue.poll();
 
-        for (CommandBuilderNode node : COMMAND_ROOTS.get(plugin)) {
-            if (node.name.equalsIgnoreCase(rootName)) {
-                foundRoot = node;
+        for (Command com : COMMAND_ROOTS.get(plugin)) {
+            if (com.getName().equals(rootName)) {
+                command = com;
+                break;
             }
         }
 
-        if (foundRoot == null)
-            throw new RuntimeException("Could not find root command" + rootName);
+        if (command == null && COMMAND_TAGS.get(plugin).containsKey(rootName)) {
+            command = COMMAND_TAGS.get(plugin).get(rootName);
+        }
 
-        CommandBuilderNode targetNode = foundRoot.getChild(pathQueue);
-
-        if (targetNode == null)
-            throw new RuntimeException("Could not find command " + commandPath);
-
-        targetNode.setCommand(command);
+        return command;
     }
 
     public static void buildCommands(CommandDispatcher<CommandSourceStack> dispatcher, Plugin plugin) {
         if (!COMMAND_ROOTS.containsKey(plugin))
-            return;
+            loadCommands(plugin);
 
-        for (CommandBuilderNode node : COMMAND_ROOTS.get(plugin)) {
-            CommandNode<CommandSourceStack> built = node.build();
-            dispatcher.getRoot().addChild(built);
+        for (Command command : COMMAND_ROOTS.get(plugin)) {
+            command.build();
+            dispatcher.getRoot().addChild(command.getBrigadierNode());
         }
     }
 

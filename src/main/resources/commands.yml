@@ -1,17 +1,40 @@
-branchtest:
-  sequence:
-    <arg1>:
-      type: int
+mobhunt:
+  description: Base command for MobHunt
 
-    <arg2>:
-      type: string
-      branches:
-        branch1:
-          sequence:
-            <player>:
-              type: player
+  branches:
+    arena:
+      description: Base command for arena related commands
 
-        branch2:
-          sequence:
-            <number>:
-              type: int
+      sequence:
+        <arena>:
+          type: minigame
+          minigame_type: mobhunt
+
+          branches:
+            join:
+              description: Joins an arena
+            spectate:
+              tag: mh-join-arena
+              description: Spectates an arena
+
+              sequence:
+                <player>:
+                  type: player
+    admin:
+      description: Admin commands for arenas
+
+      sequence:
+        <arena>:
+          type: minigame
+          minigame_type: mobhunt
+
+          branches:
+            delete:
+              description: Deletes an arena
+
+    create:
+      description: Creates an arena
+
+      sequence:
+        <arena>:
+          type: string

@@ -1,39 +1,110 @@
 package com.gmail.blubberalls.command;
 
-import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.gmail.blubberalls.command.interfaces.*;
+import com.mojang.brigadier.arguments.ArgumentType;
+import com.mojang.brigadier.builder.ArgumentBuilder;
+import com.mojang.brigadier.builder.RequiredArgumentBuilder;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
+import com.mojang.brigadier.tree.CommandNode;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
+import io.papermc.paper.command.brigadier.Commands;
 import org.bukkit.command.CommandSender;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 
-public abstract class Command {
-    private CommandBuilderNode node = null;
-    private String name = null;
-    private String path = null;
-    private String description = null;
-    private String permission = null;
+import java.util.*;
+import java.util.function.Predicate;
 
-    void initialize(CommandBuilderNode node) {
-        this.node = node;
-        this.name = node.name;
-        this.path = node.path;
-        this.description = node.description;
-        this.permission = node.permission;
-    }
+public class Command {
+    public static final Requirement DEFAULT_REQUIREMENT = (command, sender) -> {
+        if (command.isPlayerOnly && !(sender instanceof Player))
+            return false;
 
-    public boolean executes() {
+        if (command.permission != null && sender instanceof Player player && !player.hasPermission(command.permission))
+            return false;
+
         return true;
+    };
+    public static final BrigadierRequirement DEFAULT_REQUIREMENT_BRIGADIER = (command, source) -> {
+        return DEFAULT_REQUIREMENT.testRequirement(command, source.getSender());
+    };
+
+    private ConfigurationSection section;
+    private String name;
+    private String tag;
+    private String description;
+    private String permission;
+    private String path;
+    private boolean isLiteral = true;
+    private boolean isPlayerOnly = true;
+    private Command parent = null;
+    private HashMap<String, Command> children = new LinkedHashMap<>();
+    private ArgumentType<?> argumentType;
+    private CommandNode<CommandSourceStack> brigadierNode;
+    private com.mojang.brigadier.Command<CommandSourceStack> executor = null;
+    private SuggestionProvider<CommandSourceStack> tabCompleter = null;
+    private Predicate<CommandSourceStack> requirement = (source) -> DEFAULT_REQUIREMENT.testRequirement(this, source.getSender());
+
+    public Command(Command parent, ConfigurationSection section) {
+        this.section = section;
+        this.isLiteral = !(section.getName().startsWith("<") && section.getName().endsWith(">"));
+        this.tag = section.getString("tag", null);
+        this.name = isLiteral ? section.getName() : section.getName().substring(1, section.getName().length() - 1);
+        this.path = parent == null ? section.getName() : parent.path + "." + name;
+        this.parent = parent;
+        this.isPlayerOnly = section.getBoolean("player_only", parent == null || parent.isPlayerOnly);
+        this.description = section.getString("description");
+        this.permission = section.getString("permission");
+        this.argumentType = isLiteral ? null : ArgumentTypes.constructType(section);
+
+        populateBranches();
+        populateSequence();
     }
 
-    public boolean hasRequirements() {
-        return true;
+    public Command(ConfigurationSection section) {
+        this(null, section);
     }
 
-    public boolean isInitialized() {
-        return node != null;
+    private void populateSequence() {
+        ConfigurationSection sequentialSection = section.getConfigurationSection("sequence");
+
+        if (sequentialSection == null)
+            return;
+
+        Command current = this;
+
+        for (String key : sequentialSection.getKeys(false)) {
+            ConfigurationSection currentSection = sequentialSection.getConfigurationSection(key);
+
+            if (currentSection == null)
+                continue;
+
+            current = current.createChild(currentSection);
+        }
+    }
+
+    private void populateBranches() {
+        ConfigurationSection branchesSection = section.getConfigurationSection("branches");
+
+        if (branchesSection == null)
+            return;
+
+        for (String branchName : branchesSection.getKeys(false)) {
+            ConfigurationSection branchSection = branchesSection.getConfigurationSection(branchName);
+
+            if (branchSection == null)
+                continue;
+
+            createChild(branchSection);
+        }
     }
 
     public String getName() {
         return name;
+    }
+
+    public String getTag() {
+        return tag;
     }
 
     public String getPath() {
@@ -48,16 +119,137 @@ public abstract class Command {
         return permission;
     }
 
-    public boolean checkRequirements(CommandSourceStack source) {
-        return checkRequirements(source.getSender());
+    public boolean isLiteral() {
+        return isLiteral;
     }
 
-    public boolean checkRequirements(CommandSender sender) {
-        if (!node.isPlayerOnly || !(sender instanceof Player player))
-            return true;
-
-        return permission == null || player.hasPermission(permission);
+    public boolean isPlayerOnly() {
+        return isPlayerOnly;
     }
 
-    public abstract int run(CommandSender sender, CommandArguments arguments) throws CommandSyntaxException;
+    public Command getParent() {
+        return parent;
+    }
+
+    public Command getChild(Queue<String> path) {
+        if (path.isEmpty())
+            return this;
+
+        Command child = children.get(path.poll());
+
+        if (child == null)
+            return null;
+
+        return child.getChild(path);
+    }
+
+    public List<Command> getChildren() {
+        return new ArrayList<>(children.values());
+    }
+
+    public Command createChild(ConfigurationSection section) {
+        Command child = new Command(this, section);
+        children.put(child.name, child);
+
+        return child;
+    }
+
+    public CommandNode<CommandSourceStack> getBrigadierNode() {
+        return brigadierNode;
+    }
+
+    public boolean hasExecutor() {
+        return executor != null;
+    }
+
+    public boolean hasTabCompleter() {
+        return tabCompleter != null;
+    }
+
+    public boolean hasRequirement() {
+        return requirement != null;
+    }
+
+    public void build() {
+        ArgumentBuilder<CommandSourceStack, ?> builder;
+
+        if (this.isLiteral)
+            builder = Commands.literal(name);
+        else {
+            RequiredArgumentBuilder<CommandSourceStack, ?> argumentBuilder = Commands.argument(name, argumentType);
+            builder = argumentBuilder;
+
+            if (tabCompleter != null)
+                argumentBuilder.suggests(tabCompleter);
+        }
+
+        if (requirement != null)
+            builder.requires(this.requirement);
+
+        if (this.executor != null)
+            builder.executes(this.executor);
+
+        for (Command child : children.values()) {
+            child.build();
+            builder.then(child.getBrigadierNode());
+        }
+
+        this.brigadierNode = builder.build();
+    }
+
+    public Command setExecutor(Executor executor) {
+        this.executor = (context) -> {
+            return executor.onCommand(context.getSource().getSender(), this, new CommandArguments(context));
+        };
+
+        return this;
+    }
+
+    public Command setTabCompleter(TabCompleter tabCompleter) {
+        this.tabCompleter = ( context, suggestions) -> {
+            CommandSender sender =  context.getSource().getSender();
+            List<String> customSuggestions = tabCompleter.onTabComplete(sender, this, suggestions.getRemaining(), new CommandArguments(context));
+
+            customSuggestions.stream()
+                    .filter(s -> s.toLowerCase(Locale.ROOT).startsWith(suggestions.getRemainingLowerCase()))
+                    .forEach(suggestions::suggest);
+
+            return suggestions.buildFuture();
+        };
+
+        return this;
+    }
+
+    public Command setRequirement(Requirement requirement) {
+        this.requirement = source -> {
+            return requirement.testRequirement(this, source.getSender());
+        };
+
+        return this;
+    }
+
+    public Command setBrigadierExecutor(BrigadierExecutor executor) {
+        this.executor = context -> {
+            return executor.onCommand(this, context);
+        };
+
+        return this;
+    }
+
+    public Command setBrigadierTabCompleter(BrigadierTabCompleter tabCompleter) {
+        this.tabCompleter = (context, suggestions) -> {
+            return tabCompleter.getSuggestions(this, context, suggestions);
+        };
+
+        return this;
+    }
+
+    public Command setBrigadierRequirement(BrigadierRequirement requirement) {
+        this.requirement = source -> {
+            return requirement.testRequirement(this, source);
+        };
+
+        return this;
+    }
+
 }
