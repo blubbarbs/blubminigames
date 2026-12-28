@@ -3,6 +3,7 @@ package com.gmail.blubberalls.minigames;
 import com.gmail.blubberalls.MobPilot.MobController;
 import com.gmail.blubberalls.MobPilot.MobPilot;
 import com.gmail.blubberalls.command.ArgumentTypes;
+import com.gmail.blubberalls.command.Command;
 import com.gmail.blubberalls.command.CommandLoader;
 import com.gmail.blubberalls.ezpdc.PDC;
 import com.gmail.blubberalls.minigames.command.SidebarTestCommand;
@@ -101,8 +102,9 @@ public class Minigames extends JavaPlugin implements Listener {
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
             CommandDispatcher<CommandSourceStack> dispatcher = event.registrar().getDispatcher();
 
-            CommandLoader.loadCommands(dispatcher,  this);
-            MobHunt.buildCommands(dispatcher);
+            CommandLoader.registerCommand(dispatcher, this, "branchtest.arg1.arg2.branch1.player", new TestCommand());
+            CommandLoader.registerCommand(dispatcher, this, "branchtest.arg1.arg2.branch2.number", new TestCommand());
+            CommandLoader.buildCommands(dispatcher,  this);
         });
 
     }

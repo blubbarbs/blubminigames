@@ -1,28 +1,35 @@
 package com.gmail.blubberalls.command;
 
-import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
-import org.bukkit.configuration.ConfigurationSection;
-
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.List;
+import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
 
 public abstract class Command {
-    private String name;
-    private String path;
-    private BrigadierCommandWrapper wrapper = null;
+    private CommandBuilderNode node = null;
+    private String name = null;
+    private String path = null;
+    private String description = null;
+    private String permission = null;
 
-    private void assertInitialized() {
-        if (wrapper == null)
-            throw new RuntimeException("This command has not been initialized");
+    void initialize(CommandBuilderNode node) {
+        this.node = node;
+        this.name = node.name;
+        this.path = node.path;
+        this.description = node.description;
+        this.permission = node.permission;
     }
 
-    void initialize(String path, BrigadierCommandWrapper wrapper) {
-        this.wrapper = wrapper;
-        this.path = path;
-        this.name = Arrays.stream(path.split("\\.")).toList().getFirst();
+    public boolean executes() {
+        return true;
+    }
+
+    public boolean hasRequirements() {
+        return true;
+    }
+
+    public boolean isInitialized() {
+        return node != null;
     }
 
     public String getName() {
@@ -34,35 +41,23 @@ public abstract class Command {
     }
 
     public String getDescription() {
-        assertInitialized();
-
-        return wrapper.getDescription();
+        return description;
     }
 
-    public int getRequiredArguments() {
-        assertInitialized();
-
-        return wrapper.getRequiredArguments();
+    public String getPermission() {
+        return permission;
     }
 
-    public boolean isPlayerOnly() {
-        assertInitialized();
-
-        return wrapper.isPlayerOnly();
+    public boolean checkRequirements(CommandSourceStack source) {
+        return checkRequirements(source.getSender());
     }
 
-    public ConfigurationSection getConfigurationSection() {
-        assertInitialized();
+    public boolean checkRequirements(CommandSender sender) {
+        if (!node.isPlayerOnly || !(sender instanceof Player player))
+            return true;
 
-        return wrapper.getConfigurationSection();
+        return permission == null || player.hasPermission(permission);
     }
 
-    public abstract void run(CommandContext<CommandSourceStack> context) throws CommandSyntaxException;
-    public boolean requires(CommandSourceStack source) {
-        return true;
-    }
-    public List<String> getSuggestions(CommandContext<CommandSourceStack> context, String argument, String partial) {
-        return Collections.emptyList();
-    };
-
+    public abstract int run(CommandSender sender, CommandArguments arguments) throws CommandSyntaxException;
 }

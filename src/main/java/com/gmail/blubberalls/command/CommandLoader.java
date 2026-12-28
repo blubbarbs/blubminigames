@@ -17,84 +17,18 @@ import org.bukkit.plugin.Plugin;
 
 import java.io.InputStreamReader;
 import java.io.Reader;
-import java.util.List;
-import java.util.Locale;
-import java.util.Objects;
+import java.util.*;
 
 public class CommandLoader {
-    private static CommandNode<CommandSourceStack> buildCommand(ConfigurationSection commandSection) {
-        String name =  commandSection.getName();
-        ArgumentBuilder<CommandSourceStack, ?> builder;
+    private static HashMap<Plugin, List<CommandBuilderNode>> COMMAND_ROOTS = new HashMap<>();
 
-        if (name.startsWith("<") && name.endsWith(">")) {
-            name =  name.substring(1, name.length() - 1);
-            ArgumentType<?> argType = ArgumentTypes.constructType(commandSection);
-            builder = RequiredArgumentBuilder.argument(name, argType);
-        }
-        else {
-            builder = Commands.literal(commandSection.getName());
-        }
+    private static void loadCommands(CommandDispatcher<CommandSourceStack> dispatcher, Plugin plugin) {
+        if (!COMMAND_ROOTS.containsKey(plugin))
+            COMMAND_ROOTS.put(plugin, new ArrayList<>());
+        else
+            COMMAND_ROOTS.get(plugin).clear();
 
-        BrigadierCommandWrapper wrapper = new BrigadierCommandWrapper(commandSection);
-
-        builder.requires(wrapper);
-        if (!wrapper.hasSubcommands() && wrapper.getRequiredArguments() == 0)
-            builder.executes(wrapper);
-
-        CommandNode<CommandSourceStack> node = builder.build();
-
-        if (wrapper.hasSubcommands()) {
-            ConfigurationSection subcommandsSection = commandSection.getConfigurationSection("subcommands");
-
-            for (String subcommandName : subcommandsSection.getKeys(false)) {
-                ConfigurationSection subcommandSection = subcommandsSection.getConfigurationSection(subcommandName);
-                node.addChild(buildCommand(subcommandSection));
-            }
-        }
-        else if (commandSection.contains("arguments")) {
-            ConfigurationSection argumentsSection = commandSection.getConfigurationSection("arguments");
-            CommandNode<CommandSourceStack> currentNode = node;
-            int index = 1;
-
-            for (String argumentName : argumentsSection.getKeys(false)) {
-                ConfigurationSection argumentSection = argumentsSection.getConfigurationSection(argumentName);
-                ArgumentType<?> argType = ArgumentTypes.constructType(argumentSection);
-                RequiredArgumentBuilder<CommandSourceStack, ?> argumentBuilder = Commands.argument(argumentSection.getName(), argType);
-
-                argumentBuilder.requires(wrapper);
-                if (index >= wrapper.getRequiredArguments())
-                    argumentBuilder.executes(wrapper);
-
-                if (argumentSection.getBoolean("suggestion_override", false)) {
-                    argumentBuilder.suggests((context, suggestionsBuilder) -> {
-                        List<String> suggestions = wrapper.getSuggestions(context, argumentName, suggestionsBuilder.getRemaining());
-                        String partialLower = suggestionsBuilder.getRemainingLowerCase();
-
-                        if (suggestions.isEmpty()) {
-                            return argType.listSuggestions(context, suggestionsBuilder);
-                        }
-                        else {
-                            suggestions.stream()
-                                    .filter(s -> s.toLowerCase(Locale.ROOT).startsWith(partialLower))
-                                    .forEach(suggestionsBuilder::suggest);
-
-                            return suggestionsBuilder.buildFuture();
-                        }
-                    });
-                }
-
-                ArgumentCommandNode<CommandSourceStack, ?> argumentNode = argumentBuilder.build();
-
-                currentNode.addChild(argumentNode);
-                currentNode = argumentNode;
-                index++;
-            }
-        }
-
-        return node;
-    }
-
-    public static void loadCommands(CommandDispatcher<CommandSourceStack> dispatcher, Plugin plugin) {
+        List<CommandBuilderNode> commands = COMMAND_ROOTS.get(plugin);
         Reader reader = new InputStreamReader(Objects.requireNonNull(plugin.getResource("commands.yml")));
         FileConfiguration config = YamlConfiguration.loadConfiguration(reader);
         ConfigurationSection commandsSection = config.getRoot();
@@ -105,22 +39,52 @@ public class CommandLoader {
             if (section == null)
                 continue;
 
-            CommandNode<CommandSourceStack> node = buildCommand(section);
+            CommandBuilderNode node = new CommandBuilderNode(section);
 
-            dispatcher.getRoot().addChild(node);
+            if (!node.isLiteral)
+                throw new RuntimeException("Cannot have a non literal node as a root");
+
+            commands.add(node);
         }
     }
 
     public static void registerCommand(CommandDispatcher<CommandSourceStack> dispatcher, Plugin plugin, String commandPath, Command command) {
-        CommandNode<CommandSourceStack> node = dispatcher.findNode(List.of(commandPath.split("\\.")));
+        if (!COMMAND_ROOTS.containsKey(plugin))
+            loadCommands(dispatcher, plugin);
 
-        if (node == null)
-            throw new RuntimeException("Command + " + commandPath + " not found!");
+        Queue<String> pathQueue = new LinkedList<>();
+        for (String pathComponent : commandPath.split("\\.")) {
+            pathQueue.add(pathComponent);
+        }
 
-        if (!(node.getRequirement() instanceof BrigadierCommandWrapper wrapper))
-            throw new RuntimeException("Command " +  commandPath + " is not a valid executable command");
+        CommandBuilderNode foundRoot = null;
+        String rootName = pathQueue.poll();
 
-        wrapper.setCommand(commandPath, command);
+        for (CommandBuilderNode node : COMMAND_ROOTS.get(plugin)) {
+            if (node.name.equalsIgnoreCase(rootName)) {
+                foundRoot = node;
+            }
+        }
+
+        if (foundRoot == null)
+            throw new RuntimeException("Could not find root command" + rootName);
+
+        CommandBuilderNode targetNode = foundRoot.getChild(pathQueue);
+
+        if (targetNode == null)
+            throw new RuntimeException("Could not find command " + commandPath);
+
+        targetNode.setCommand(command);
+    }
+
+    public static void buildCommands(CommandDispatcher<CommandSourceStack> dispatcher, Plugin plugin) {
+        if (!COMMAND_ROOTS.containsKey(plugin))
+            return;
+
+        for (CommandBuilderNode node : COMMAND_ROOTS.get(plugin)) {
+            CommandNode<CommandSourceStack> built = node.build();
+            dispatcher.getRoot().addChild(built);
+        }
     }
 
 }

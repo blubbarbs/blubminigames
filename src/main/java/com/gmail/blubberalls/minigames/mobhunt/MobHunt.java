@@ -28,7 +28,7 @@ public class MobHunt extends Minigame {
 
     }
 
-    public static void buildCommands(CommandDispatcher<CommandSourceStack> dispatcher) {
+    public static void registerCommands(CommandDispatcher<CommandSourceStack> dispatcher) {
         CommandLoader.registerCommand(dispatcher, Minigames.getInstance(), "mobhunt.create", new CreateLobbyCommand());
         CommandLoader.registerCommand(dispatcher, Minigames.getInstance(), "mobhunt.join", new JoinLobbyCommand());
     }

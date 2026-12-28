@@ -1,31 +1,17 @@
-mobhunt:
-  subcommands:
-    create:
-      description: Creates a lobby
-      arguments:
-        name:
-          type: string
-    join:
-      description: Joins an existing lobby
-      arguments:
-        name:
-          type: minigame
-          minigame_type: mobhunt
-          minigame_state: lobby
-sidebar:
-  subcommands:
-    <name>:
+branchtest:
+  sequence:
+    <arg1>:
+      type: int
+
+    <arg2>:
       type: string
-      subcommands:
-        join:
-          description: Joins a sidebar
-        setline:
-          description: Sets a specific line
-        leave:
-          description: Leaves a sidebar
-    create:
-      description: Creates a new test sidebar
-      arguments:
-        name:
-          type: string
-          description: Name of the sidebar
+      branches:
+        branch1:
+          sequence:
+            <player>:
+              type: player
+
+        branch2:
+          sequence:
+            <number>:
+              type: int
