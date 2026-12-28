@@ -61,7 +61,7 @@ public class CommandLoader {
 
         for (Command com : COMMAND_ROOTS.get(plugin)) {
             if (com.getName().equals(rootName)) {
-                command = com;
+                command = com.getChild(pathQueue);
                 break;
             }
         }
