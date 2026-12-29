@@ -17,14 +17,14 @@ import java.util.*;
 import java.util.function.Function;
 
 public class CommandLoader {
-    public interface ArgTypeFactory extends Function<ConfigurationSection, ArgumentType<?>> {}
+    public interface ArgTypeFactory extends Function<ConfigurationSection, com.mojang.brigadier.arguments.ArgumentType<?>> {}
 
     private static HashMap<Plugin, List<Command>> COMMAND_ROOTS = new HashMap<>();
     private static HashMap<Plugin, HashMap<String, Command>> COMMAND_TAGS = new HashMap<>();
     private static final HashMap<String, ArgTypeFactory> DEFAULT_ARGUMENT_TYPES = new HashMap<>();
     private static final HashMap<Plugin, HashMap<String, ArgTypeFactory>> ARGUMENT_TYPES = new HashMap<>();
 
-    private static void registerDefaultType(String name, ArgumentType<?> type) {
+    private static void registerDefaultType(String name, com.mojang.brigadier.arguments.ArgumentType<?> type) {
         DEFAULT_ARGUMENT_TYPES.put(name, _ -> type);
     }
 
@@ -158,14 +158,14 @@ public class CommandLoader {
         ARGUMENT_TYPES.get(plugin).put(name, factory);
     }
 
-    public static void registerArgumentType(Plugin plugin, String name, ArgumentType<?> type) {
+    public static void registerArgumentType(Plugin plugin, String name, com.mojang.brigadier.arguments.ArgumentType<?> type) {
         if (!ARGUMENT_TYPES.containsKey(plugin))
             ARGUMENT_TYPES.put(plugin, new HashMap<>());
 
         ARGUMENT_TYPES.get(plugin).put(name, section -> type);
     }
 
-    static ArgumentType<?> constructArgumentType(Command command) {
+    static com.mojang.brigadier.arguments.ArgumentType<?> constructArgumentType(Command command) {
         if (command.isLiteral())
             return null;
 
