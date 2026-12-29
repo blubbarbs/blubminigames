@@ -17,6 +17,29 @@ import java.util.*;
 import java.util.function.Predicate;
 
 public class Command {
+    // Using the requirement callback as a way to retrieve Commands from Brigadier CommandNodes
+    static class RequirementWrapper implements Predicate<CommandSourceStack> {
+        public Command command;
+        private BrigadierRequirement requirement = null;
+
+        public RequirementWrapper(Command command, BrigadierRequirement requirement) {
+            this.command = command;
+            this.requirement = requirement;
+        }
+
+        public Command getCommand() {
+            return command;
+        }
+
+        @Override
+        public boolean test(CommandSourceStack commandSourceStack) {
+            if (requirement == null) {
+                return true;
+            }
+            return requirement.testRequirement(command, commandSourceStack);
+        }
+    }
+
     public static final Requirement DEFAULT_REQUIREMENT = (command, sender) -> {
         if (command.isPlayerOnly && !(sender instanceof Player))
             return false;
@@ -228,9 +251,9 @@ public class Command {
     }
 
     public Command setRequirement(Requirement requirement) {
-        this.requirement = source -> {
+        this.requirement = new RequirementWrapper(this, (command, source) -> {
             return requirement.testRequirement(this, source.getSender());
-        };
+        });
 
         return this;
     }
@@ -247,15 +270,11 @@ public class Command {
         this.tabCompleter = (context, suggestions) -> {
             return tabCompleter.getSuggestions(this, context, suggestions);
         };
-
         return this;
     }
 
     public Command setBrigadierRequirement(BrigadierRequirement requirement) {
-        this.requirement = source -> {
-            return requirement.testRequirement(this, source);
-        };
-
+        this.requirement = new RequirementWrapper(this, requirement);
         return this;
     }
 

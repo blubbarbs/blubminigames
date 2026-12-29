@@ -13,10 +13,6 @@ public class CommandArguments {
         this.context = context;
     }
 
-    public CommandContext<CommandSourceStack> getContext() {
-        return context;
-    }
-
     public <V> V get(String name, Class<V> clazz) {
         return context.getArgument(name, clazz);
     }

@@ -20,6 +20,8 @@ mobhunt:
               sequence:
                 <player>:
                   type: player
+                <number>:
+                  suggestions: [1, 2, 3]
     admin:
       description: Admin commands for arenas
 
@@ -38,3 +40,13 @@ mobhunt:
       sequence:
         <arena>:
           type: string
+
+    test:
+      description: test command
+      sequence:
+        <1>:
+          type: string
+          suggestions: [1, 3, 10]
+        <2>:
+          type: choices
+          choices: [red, green, blue]

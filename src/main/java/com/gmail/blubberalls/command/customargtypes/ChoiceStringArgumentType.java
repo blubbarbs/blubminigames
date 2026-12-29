@@ -12,28 +12,15 @@ public class ChoiceStringArgumentType extends SuggestedStringArgumentType {
         return new LiteralMessage(name + " is not a valid choice.");
     });
 
-
     public ChoiceStringArgumentType(List<String> choices) {
         super(choices);
     }
 
     @Override
-    public String parse(StringReader reader) throws CommandSyntaxException {
-        String word = reader.readUnquotedString();
+    public String parse(String string) throws CommandSyntaxException {
+        if (!suggestions.contains(string))
+            throw ERROR_BAD_CHOICE.create(string);
 
-        if (!suggestions.contains(word))
-            throw ERROR_BAD_CHOICE.create(word);
-
-        return word;
-    }
-
-    @Override
-    public <S> String parse(final StringReader reader, final S source) throws CommandSyntaxException {
-        String word = reader.readUnquotedString();
-
-        if (!suggestions.contains(word))
-            throw ERROR_BAD_CHOICE.create(word);
-
-        return word;
+        return string;
     }
 }

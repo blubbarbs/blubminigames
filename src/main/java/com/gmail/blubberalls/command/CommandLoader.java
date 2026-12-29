@@ -4,12 +4,13 @@ import com.gmail.blubberalls.command.customargtypes.ChoiceStringArgumentType;
 import com.gmail.blubberalls.command.customargtypes.SuggestedStringArgumentType;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.*;
+import com.mojang.brigadier.tree.CommandNode;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
+import org.bukkit.Bukkit;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.Plugin;
-import org.codehaus.plexus.util.cli.Arg;
 
 import java.io.InputStreamReader;
 import java.io.Reader;
@@ -170,7 +171,7 @@ public class CommandLoader {
             return null;
 
         ConfigurationSection section = command.getConfigurationSection();
-        String type = section.getString("type");
+        String type = section.getString("type", "string");
         HashMap<String, ArgTypeFactory> pluginTypes = ARGUMENT_TYPES.getOrDefault(command.getPlugin(), DEFAULT_ARGUMENT_TYPES);
         ArgTypeFactory factory = pluginTypes.containsKey(type) ? pluginTypes.get(type) : DEFAULT_ARGUMENT_TYPES.get(type);
 
@@ -178,5 +179,12 @@ public class CommandLoader {
             throw new RuntimeException("Cannot find argument type for " + type);
 
         return factory.apply(section);
+    }
+
+    static Command getCommandFromBrigadier(CommandNode<?> brigadierNode) {
+        if (!(brigadierNode.getRequirement() instanceof Command.RequirementWrapper wrapper))
+            return null;
+
+        return wrapper.getCommand();
     }
 }

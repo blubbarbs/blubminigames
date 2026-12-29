@@ -1,19 +1,14 @@
 package com.gmail.blubberalls.command.customargtypes;
 
-import com.mojang.brigadier.StringReader;
-import com.mojang.brigadier.arguments.ArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
-import com.mojang.brigadier.context.CommandContext;
+import com.gmail.blubberalls.command.Command;
+import com.gmail.blubberalls.command.CommandArguments;
+import com.gmail.blubberalls.command.SimpleArgumentType;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import com.mojang.brigadier.suggestion.Suggestions;
-import com.mojang.brigadier.suggestion.SuggestionsBuilder;
-import io.papermc.paper.command.brigadier.argument.CustomArgumentType;
+import org.bukkit.command.CommandSender;
 
 import java.util.List;
-import java.util.Locale;
-import java.util.concurrent.CompletableFuture;
 
-public class SuggestedStringArgumentType implements CustomArgumentType<String, String> {
+public class SuggestedStringArgumentType extends SimpleArgumentType<String> {
     protected final List<String> suggestions;
 
     public SuggestedStringArgumentType(List<String> suggestions) {
@@ -21,19 +16,12 @@ public class SuggestedStringArgumentType implements CustomArgumentType<String, S
     }
 
     @Override
-    public String parse(StringReader reader) throws CommandSyntaxException  {
-        return reader.readUnquotedString();
+    public String parse(String value) throws CommandSyntaxException {
+        return value;
     }
 
     @Override
-    public ArgumentType<String> getNativeType() {
-        return StringArgumentType.word();
-    }
-
-    @Override
-    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
-        suggestions.stream().filter(s -> s.toLowerCase(Locale.ROOT).startsWith(builder.getRemainingLowerCase())).forEach(builder::suggest);
-
-        return builder.buildFuture();
+    public List<String> listSuggestions(CommandSender sender, Command command, String partial, CommandArguments arguments) {
+        return suggestions;
     }
 }
