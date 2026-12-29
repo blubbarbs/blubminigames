@@ -7,8 +7,7 @@ mobhunt:
 
       sequence:
         <arena>:
-          type: minigame
-          minigame_type: mobhunt
+          type: string
 
           branches:
             join:
@@ -21,7 +20,8 @@ mobhunt:
                 <player>:
                   type: player
                 <number>:
-                  suggestions: [1, 2, 3]
+                  type: choices
+                  choices: [1, 2, 3]
     admin:
       description: Admin commands for arenas
 
