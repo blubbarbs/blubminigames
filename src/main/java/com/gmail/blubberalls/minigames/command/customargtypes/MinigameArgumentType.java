@@ -53,7 +53,7 @@ public class MinigameArgumentType implements CustomArgumentType<Minigame, String
         if (minigame == null)
             throw ERROR_NO_VALID_MINIGAME.create();
 
-        if (minigameType != null && !minigame.getMinigameName().equalsIgnoreCase(minigameType))
+        if (minigameType != null && !minigame.getType().equalsIgnoreCase(minigameType))
             throw ERROR_INVALID_MINIGAME_TYPE.create(minigameType);
 
         if (minigameState != null && minigame.getState() != minigameState)
@@ -70,7 +70,7 @@ public class MinigameArgumentType implements CustomArgumentType<Minigame, String
     @Override
     public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
         Minigames.getActiveSessions().stream()
-                .filter(minigame -> this.minigameType == null || minigame.getMinigameName().toLowerCase(Locale.ROOT).equals(minigameType.toLowerCase(Locale.ROOT)))
+                .filter(minigame -> this.minigameType == null || minigame.getType().toLowerCase(Locale.ROOT).equals(minigameType.toLowerCase(Locale.ROOT)))
                 .filter(minigame -> this.minigameState == null || minigame.getState() == this.minigameState)
                 .filter(minigame -> minigame.getName().toLowerCase(Locale.ROOT).startsWith(builder.getRemainingLowerCase()))
                 .forEach(minigame -> builder.suggest(minigame.getName()));

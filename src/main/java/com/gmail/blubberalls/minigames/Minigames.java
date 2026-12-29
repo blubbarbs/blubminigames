@@ -42,18 +42,23 @@ public class Minigames extends JavaPlugin implements Listener {
             new LiteralMessage("Already playing a minigame!")
     );
 
-    static void register(Minigame minigame) {
-        if (SESSIONS_BY_UUID.containsKey(minigame.getUUID()))
-            return;
+    public static boolean register(Minigame minigame) {
+        if (SESSIONS_BY_UUID.containsKey(minigame.getUUID()) || SESSIONS_BY_NAME.containsKey(minigame.getName()))
+            return false;
 
+        UUID uuid = UUID.randomUUID();
+
+        minigame.register(uuid);
         SESSIONS_BY_UUID.put(minigame.getUUID(), minigame);
         SESSIONS_BY_NAME.put(minigame.getName(), minigame);
+        return true;
     }
 
-    static void deregister(Minigame minigame) {
+    public static void deregister(Minigame minigame) {
         if (!SESSIONS_BY_UUID.containsKey(minigame.getUUID()))
             return;
 
+        minigame.deregister();
         SESSIONS_BY_UUID.remove(minigame.getUUID());
         SESSIONS_BY_NAME.remove(minigame.getName());
     }

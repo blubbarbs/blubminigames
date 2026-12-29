@@ -16,19 +16,28 @@ import java.util.List;
 import java.util.UUID;
 
 public abstract class Minigame implements Listener {
+    private String type;
     private String name;
-    private String minigameName;
-    private String description;
-    private UUID uuid;
+    private UUID uuid = null;
     private ArrayList<Player> players = new ArrayList<>();
-    private MinigameState state = MinigameState.LOBBY;
+    private MinigameState state = null;
 
-    protected Minigame(String sessionName, String minigameName) {
+    protected Minigame(String sessionName, String type) {
         this.name = sessionName;
-        this.minigameName = minigameName;
-        this.description = description;
-        this.uuid = UUID.randomUUID();
-        Minigames.register(this);
+        this.type = type;
+    }
+
+    void register(UUID uuid) {
+        this.uuid = uuid;
+        this.state = MinigameState.LOBBY;
+    }
+
+    void deregister() {
+        this.uuid = null;
+    }
+
+    public boolean isRegistered() {
+        return uuid != null;
     }
 
     public UUID getUUID() {
@@ -43,8 +52,8 @@ public abstract class Minigame implements Listener {
         return name;
     }
 
-    public String getMinigameName() {
-        return minigameName;
+    public String getType() {
+        return type;
     }
 
     public MinigameState getState() {
@@ -71,12 +80,18 @@ public abstract class Minigame implements Listener {
     }
 
     public void addPlayer(Player player) {
+        if (!isRegistered())
+            return;
+
         players.add(player);
         PDC.set(player, Minigames.Keys.MINIGAME_KEY, this.uuid);
         initializePlayer(player);
     }
 
     public void removePlayer(Player player) {
+        if (!isRegistered())
+            return;
+
         players.remove(player);
         PDC.remove(player, Minigames.Keys.MINIGAME_KEY);
         deinitializePlayer(player);

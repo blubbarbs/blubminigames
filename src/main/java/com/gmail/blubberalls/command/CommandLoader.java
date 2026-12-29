@@ -6,6 +6,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.*;
 import com.mojang.brigadier.tree.CommandNode;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
+import org.bukkit.Bukkit;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -111,11 +112,15 @@ public class CommandLoader {
             if (!command.isLiteral())
                 throw new RuntimeException("Cannot have a non literal node as a root");
 
-            if (command.getTag() != null)
-                commandTags.put(command.getTag(), command);
-
             commands.add(command);
+
+            command.forEach(search -> {
+                if (search.getTag() != null) {
+                    commandTags.put(search.getTag(), search);
+                }
+            });
         }
+
     }
 
     public static Command getCommand(Plugin plugin, String commandPath) {

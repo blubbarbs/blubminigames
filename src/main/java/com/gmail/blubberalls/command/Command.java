@@ -8,15 +8,46 @@ import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.brigadier.tree.CommandNode;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
+import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.*;
 import java.util.function.Predicate;
 
-public class Command {
+public class Command implements Iterable<Command> {
+    private static class CommandIterator implements Iterator<Command> {
+        private Stack<Command> stack = new Stack<>();
+
+        public CommandIterator(Command start) {
+            stack.push(start);
+        }
+
+        @Override
+        public boolean hasNext() {
+            return !stack.isEmpty();
+        }
+
+        @Override
+        public Command next() {
+            Command next = stack.pop();
+
+            for (Command command : next.getChildren()) {
+                stack.push(command);
+            }
+
+            return next;
+        }
+    }
+
+    @Override
+    public @NotNull Iterator<Command> iterator() {
+        return new CommandIterator(this);
+    }
+
     // Using the requirement callback as a way to retrieve Commands from Brigadier CommandNodes
     static class RequirementWrapper implements Predicate<CommandSourceStack> {
         public Command command;
@@ -66,9 +97,9 @@ public class Command {
     private HashMap<String, Command> children = new LinkedHashMap<>();
     private ArgumentType<?> argumentType;
     private CommandNode<CommandSourceStack> brigadierNode;
-    private com.mojang.brigadier.Command<CommandSourceStack> executor = null;
-    private SuggestionProvider<CommandSourceStack> tabCompleter = null;
-    private Predicate<CommandSourceStack> requirement = (source) -> DEFAULT_REQUIREMENT.testRequirement(this, source.getSender());
+    private BrigadierExecutor executor = null;
+    private BrigadierTabCompleter tabCompleter = null;
+    private BrigadierRequirement requirement = DEFAULT_REQUIREMENT_BRIGADIER;
 
     Command(Command parent, Plugin plugin, ConfigurationSection section) {
         this.plugin = plugin;
@@ -210,14 +241,17 @@ public class Command {
             builder = argumentBuilder;
 
             if (tabCompleter != null)
-                argumentBuilder.suggests(tabCompleter);
+                argumentBuilder.suggests((context, suggestions) -> {
+                    return this.tabCompleter.getSuggestions(this, context, suggestions);
+                });
         }
 
-        if (requirement != null)
-            builder.requires(this.requirement);
+        builder.requires(new RequirementWrapper(this, requirement));
 
         if (this.executor != null)
-            builder.executes(this.executor);
+            builder.executes(context -> {
+                return this.executor.onCommand(this, context);
+            });
 
         for (Command child : children.values()) {
             child.build();
@@ -228,7 +262,7 @@ public class Command {
     }
 
     public Command setExecutor(Executor executor) {
-        this.executor = (context) -> {
+        this.executor = (command, context) -> {
             return executor.onCommand(context.getSource().getSender(), this, new CommandArguments(context));
         };
 
@@ -236,7 +270,7 @@ public class Command {
     }
 
     public Command setTabCompleter(TabCompleter tabCompleter) {
-        this.tabCompleter = ( context, suggestions) -> {
+        this.tabCompleter = ( command, context, suggestions) -> {
             CommandSender sender =  context.getSource().getSender();
             List<String> customSuggestions = tabCompleter.onTabComplete(sender, this, suggestions.getRemaining(), new CommandArguments(context));
 
@@ -251,30 +285,24 @@ public class Command {
     }
 
     public Command setRequirement(Requirement requirement) {
-        this.requirement = new RequirementWrapper(this, (command, source) -> {
-            return requirement.testRequirement(this, source.getSender());
-        });
-
+        this.requirement = (command, source) -> {
+            return requirement.testRequirement(command, source.getSender());
+        };
         return this;
     }
 
     public Command setBrigadierExecutor(BrigadierExecutor executor) {
-        this.executor = context -> {
-            return executor.onCommand(this, context);
-        };
-
+        this.executor = executor;
         return this;
     }
 
     public Command setBrigadierTabCompleter(BrigadierTabCompleter tabCompleter) {
-        this.tabCompleter = (context, suggestions) -> {
-            return tabCompleter.getSuggestions(this, context, suggestions);
-        };
+        this.tabCompleter = tabCompleter;
         return this;
     }
 
     public Command setBrigadierRequirement(BrigadierRequirement requirement) {
-        this.requirement = new RequirementWrapper(this, requirement);
+        this.requirement = requirement;
         return this;
     }
 
