@@ -158,8 +158,13 @@ public class CommandAlias extends Command {
     void build() {
         LiteralArgumentBuilder<CommandSourceStack> aliasBuilder = Commands.literal(alias);
 
-        aliasBuilder.requires(command.getBrigadierNode().getRequirement());
-        aliasBuilder.executes(command.getBrigadierNode().getCommand());
+        if (command.executor != null) {
+            aliasBuilder.executes(commandSourceStack -> {
+                return command.executor.onCommand(this, commandSourceStack);
+            });
+        }
+
+        aliasBuilder.requires(new RequirementWrapper(this, command.requirement));
         this.brigadierNode = aliasBuilder.build();
     }
 }

@@ -85,24 +85,24 @@ public class Command implements Iterable<Command> {
         return DEFAULT_REQUIREMENT.testRequirement(command, source.getSender());
     };
 
-    private Plugin plugin;
-    private ConfigurationSection section;
-    private String name;
-    private String tag;
-    private String description;
-    private String permission;
-    private String path;
-    private List<String> aliases;
-    private boolean isLiteral = true;
-    private boolean isPlayerOnly = true;
-    private Command parent = null;
-    private ArgumentType<?> argumentType;
+    protected Plugin plugin;
+    protected ConfigurationSection section;
+    protected String name;
+    protected String tag;
+    protected String description;
+    protected String permission;
+    protected String path;
+    protected List<String> aliases;
+    protected boolean isLiteral = true;
+    protected boolean isPlayerOnly = true;
+    protected Command parent = null;
+    protected ArgumentType<?> argumentType;
     protected CommandNode<CommandSourceStack> brigadierNode;
-    private BrigadierExecutor executor = null;
-    private BrigadierTabCompleter tabCompleter = null;
-    private BrigadierRequirement requirement = DEFAULT_REQUIREMENT_BRIGADIER;
-    private HashMap<String, Command> children;
-    private List<CommandAlias> aliasCommands;
+    protected BrigadierExecutor executor = null;
+    protected BrigadierTabCompleter tabCompleter = null;
+    protected BrigadierRequirement requirement = DEFAULT_REQUIREMENT_BRIGADIER;
+    protected HashMap<String, Command> children;
+    protected List<CommandAlias> aliasCommands;
 
     Command(Command parent, Plugin plugin, ConfigurationSection section) {
         this.plugin = plugin;
