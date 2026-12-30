@@ -1,8 +1,10 @@
 mobhunt:
   description: Base command for MobHunt
+  aliases: [mh]
 
   branches:
     lobby:
+      aliases: [arena]
       description: Base command for lobby related commands
 
       sequence:

@@ -3,6 +3,7 @@ package com.gmail.blubberalls.command;
 import com.gmail.blubberalls.command.interfaces.*;
 import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.brigadier.tree.CommandNode;
@@ -91,15 +92,17 @@ public class Command implements Iterable<Command> {
     private String description;
     private String permission;
     private String path;
+    private List<String> aliases;
     private boolean isLiteral = true;
     private boolean isPlayerOnly = true;
     private Command parent = null;
-    private HashMap<String, Command> children = new LinkedHashMap<>();
     private ArgumentType<?> argumentType;
-    private CommandNode<CommandSourceStack> brigadierNode;
+    protected CommandNode<CommandSourceStack> brigadierNode;
     private BrigadierExecutor executor = null;
     private BrigadierTabCompleter tabCompleter = null;
     private BrigadierRequirement requirement = DEFAULT_REQUIREMENT_BRIGADIER;
+    private HashMap<String, Command> children;
+    private List<CommandAlias> aliasCommands;
 
     Command(Command parent, Plugin plugin, ConfigurationSection section) {
         this.plugin = plugin;
@@ -113,10 +116,18 @@ public class Command implements Iterable<Command> {
         this.description = section.getString("description");
         this.permission = section.getString("permission");
         this.argumentType = isLiteral ? null : CommandLoader.constructArgumentType(this);
+        this.children = new LinkedHashMap<>();
+        this.aliases = this.isLiteral ? section.getStringList("aliases") : List.of();
+        this.aliasCommands = new ArrayList<>();
+        for (String alias : aliases) {
+            this.aliasCommands.add(new CommandAlias(alias, this));
+        }
 
         populateBranches();
         populateSequence();
     }
+
+    Command() {}
 
     private void populateSequence() {
         ConfigurationSection sequentialSection = section.getConfigurationSection("sequence");
@@ -164,6 +175,14 @@ public class Command implements Iterable<Command> {
         return name;
     }
 
+    public List<String> getAliases() {
+        return this.aliases;
+    }
+
+    public List<CommandAlias> getAliasCommands() {
+        return this.aliasCommands;
+    }
+
     public String getTag() {
         return tag;
     }
@@ -186,6 +205,22 @@ public class Command implements Iterable<Command> {
 
     public boolean isPlayerOnly() {
         return isPlayerOnly;
+    }
+
+    public boolean isAlias() {
+        return false;
+    }
+
+    public boolean hasExecutor() {
+        return executor != null;
+    }
+
+    public boolean hasTabCompleter() {
+        return tabCompleter != null;
+    }
+
+    public boolean hasRequirement() {
+        return requirement != null;
     }
 
     public Command getParent() {
@@ -217,48 +252,6 @@ public class Command implements Iterable<Command> {
 
     public CommandNode<CommandSourceStack> getBrigadierNode() {
         return brigadierNode;
-    }
-
-    public boolean hasExecutor() {
-        return executor != null;
-    }
-
-    public boolean hasTabCompleter() {
-        return tabCompleter != null;
-    }
-
-    public boolean hasRequirement() {
-        return requirement != null;
-    }
-
-    public void build() {
-        ArgumentBuilder<CommandSourceStack, ?> builder;
-
-        if (this.isLiteral)
-            builder = Commands.literal(name);
-        else {
-            RequiredArgumentBuilder<CommandSourceStack, ?> argumentBuilder = Commands.argument(name, argumentType);
-            builder = argumentBuilder;
-
-            if (tabCompleter != null)
-                argumentBuilder.suggests((context, suggestions) -> {
-                    return this.tabCompleter.getSuggestions(this, context, suggestions);
-                });
-        }
-
-        builder.requires(new RequirementWrapper(this, requirement));
-
-        if (this.executor != null)
-            builder.executes(context -> {
-                return this.executor.onCommand(this, context);
-            });
-
-        for (Command child : children.values()) {
-            child.build();
-            builder.then(child.getBrigadierNode());
-        }
-
-        this.brigadierNode = builder.build();
     }
 
     public Command setExecutor(Executor executor) {
@@ -304,6 +297,54 @@ public class Command implements Iterable<Command> {
     public Command setBrigadierRequirement(BrigadierRequirement requirement) {
         this.requirement = requirement;
         return this;
+    }
+
+    void build() {
+        ArgumentBuilder<CommandSourceStack, ?> builder;
+
+        if (this.isLiteral)
+            builder = Commands.literal(name);
+        else {
+            RequiredArgumentBuilder<CommandSourceStack, ?> argumentBuilder = Commands.argument(name, argumentType);
+            builder = argumentBuilder;
+
+            if (tabCompleter != null)
+                argumentBuilder.suggests((context, suggestions) -> {
+                    return this.tabCompleter.getSuggestions(this, context, suggestions);
+                });
+        }
+
+        builder.requires(new RequirementWrapper(this, requirement));
+
+        if (this.executor != null)
+            builder.executes(context -> {
+                return this.executor.onCommand(this, context);
+            });
+
+        this.brigadierNode = builder.build();
+
+        for (CommandAlias alias : aliasCommands) {
+            alias.build();
+        }
+
+        for (Command child : children.values()) {
+            child.build();
+            this.brigadierNode.addChild(child.getBrigadierNode());
+
+            for (CommandAlias alias : child.getAliasCommands()) {
+                this.brigadierNode.addChild(alias.getBrigadierNode());
+            }
+        }
+
+        for (Command child : children.values()) {
+            for (CommandAlias alias : aliasCommands) {
+                alias.getBrigadierNode().addChild(child.getBrigadierNode());
+
+                for (CommandAlias childAlias : child.getAliasCommands()) {
+                    alias.getBrigadierNode().addChild(childAlias.getBrigadierNode());
+                }
+            }
+        }
     }
 
 }
