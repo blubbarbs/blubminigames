@@ -96,6 +96,7 @@ public class CommandLoader {
         registerDefaultType("item_predicate", ArgumentTypes.itemPredicate());
         registerDefaultType("blockstate", ArgumentTypes.blockState());
         registerDefaultType("block_predicate", ArgumentTypes.blockInWorldPredicate());
+        registerDefaultType("component", ArgumentTypes.component());
     }
 
     private static void reloadPlugin(Plugin plugin) {

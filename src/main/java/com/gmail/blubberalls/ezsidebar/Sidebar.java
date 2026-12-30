@@ -18,7 +18,7 @@ public class Sidebar {
 
     public Sidebar(Collection<Player> players) {
         if (players != null)
-            players.forEach(this::registerPlayer);
+            players.forEach(this::addPlayer);
     }
 
     public Sidebar(Player... players) {
@@ -45,10 +45,16 @@ public class Sidebar {
     }
 
     public Component getLine(int lineNumber) {
+        if (lineNumber < 0 || lineNumber > MAX_LINES)
+            return null;
+
         return lines[lineNumber];
     }
 
     public Component getScore(int lineNumber) {
+        if (lineNumber < 0 || lineNumber > MAX_LINES)
+            return null;
+
         return scores[lineNumber];
     }
 
@@ -57,11 +63,11 @@ public class Sidebar {
     }
 
     public List<Component> getLines() {
-        return Arrays.stream(lines).toList();
+        return Arrays.asList(lines).subList(0, getSize());
     }
 
     public List<Component> getScores() {
-        return Arrays.stream(scores).toList();
+        return Arrays.asList(scores).subList(0, getSize());
     }
 
     protected void sendInitializationPackets(Player player) {
@@ -94,7 +100,7 @@ public class Sidebar {
         players.values().forEach(p -> PacketHandler.sendPacket(p, packet));
     }
 
-    public synchronized void registerPlayer(Player player) {
+    public synchronized void addPlayer(Player player) {
         if (players.containsKey(player.getUniqueId()) && players.get(player.getUniqueId()) == player)
             return;
 
@@ -102,7 +108,7 @@ public class Sidebar {
         sendInitializationPackets(player.getPlayer());
     }
 
-    public synchronized void unregisterPlayer(OfflinePlayer player) {
+    public synchronized void removePlayer(OfflinePlayer player) {
         if (!players.containsKey(player.getUniqueId()))
             return;
 
@@ -202,6 +208,9 @@ public class Sidebar {
     }
 
     public synchronized void updateLineAndScore(int lineNumber, Component line, Component score) {
+        if (lineNumber < 0 || lineNumber >= MAX_LINES)
+            return;
+
         lines[lineNumber] = line;
         scores[lineNumber] = score;
         sendPacketToAll(PacketHandler.createScoreUpdatePacket(lineNumber, line, score));
@@ -216,6 +225,9 @@ public class Sidebar {
     }
 
     public synchronized void deleteLine(int lineNumber) {
+        if (lineNumber < 0 || lineNumber >= MAX_LINES)
+            return;
+
         lines[lineNumber] = null;
         scores[lineNumber] = null;
         sendPacketToAll(PacketHandler.createScoreResetPacket(lineNumber));
@@ -239,5 +251,17 @@ public class Sidebar {
     public synchronized void delete() {
         sendPacketToAll(PacketHandler.createObjectivePacket(PacketHandler.ObjectivePacketActions.REMOVE, title));
         players.clear();
+    }
+
+    public synchronized void clear() {
+        for (int i = 0; i < MAX_LINES; i++) {
+            if (this.lines[i] == null && scores[i] == null)
+                continue;
+
+            this.lines[i] = null;
+            this.scores[i] = null;
+            Packet<?> resetScoresPacket = PacketHandler.createScoreResetPacket(i);
+            sendPacketToAll(resetScoresPacket);
+        }
     }
 }

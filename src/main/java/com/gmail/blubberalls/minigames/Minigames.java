@@ -106,15 +106,23 @@ public class Minigames extends JavaPlugin implements Listener {
         MobHunt.registerCommands();
 
         CommandLoader.getCommand(this, "sidebar.join").setExecutor((sender, command, args) -> {
-            SIDEBAR.registerPlayer((Player) sender);
+            SIDEBAR.addPlayer((Player) sender);
             return 1;
         });
         CommandLoader.getCommand(this, "sidebar.leave").setExecutor((sender, command, args) -> {
-            SIDEBAR.unregisterPlayer((Player) sender);
+            SIDEBAR.removePlayer((Player) sender);
+            return 1;
+        });
+        CommandLoader.getCommand(this, "sidebar.clear").setExecutor((sender, command, args) -> {
+            SIDEBAR.clear();
             return 1;
         });
         CommandLoader.getCommand(this, "sidebar.edit.title.title").setExecutor((sender, command, args) -> {
             SIDEBAR.updateTitle(Component.text(args.getString("title")));
+            return 1;
+        });
+        CommandLoader.getCommand(this, "sidebar.edit.title.component").setExecutor((sender, command, args) -> {
+            SIDEBAR.updateTitle(args.getComponent("component"));
             return 1;
         });
         CommandLoader.getCommand(this, "sidebar-edit-display").setExecutor((sender, command, args) -> {
@@ -133,8 +141,16 @@ public class Minigames extends JavaPlugin implements Listener {
             SIDEBAR.updateLine(args.getInt("line") - 1, Component.text(args.getString("text")));
             return 1;
         });
+        CommandLoader.getCommand(this, "sidebar-edit-line-text-component").setExecutor((sender, command, args) -> {
+            SIDEBAR.updateLine(args.getInt("line") - 1, args.getComponent("component"));
+            return 1;
+        });
         CommandLoader.getCommand(this, "sidebar-edit-line-score").setExecutor((sender, command, args) -> {
             SIDEBAR.updateScore(args.getInt("line") - 1, Component.text(args.getString("text")));
+            return 1;
+        });
+        CommandLoader.getCommand(this, "sidebar-edit-line-score-component").setExecutor((sender, command, args) -> {
+            SIDEBAR.updateScore(args.getInt("line") - 1, args.getComponent("component"));
             return 1;
         });
 
