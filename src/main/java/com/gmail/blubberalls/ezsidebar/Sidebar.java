@@ -117,7 +117,7 @@ public class Sidebar {
         sendPacketToAll(PacketHandler.createObjectivePacket(PacketHandler.ObjectivePacketActions.CHANGE, title));
     }
 
-    public synchronized void updateLinesAndScores(List<Component> newLines, List<Component> newScores) {
+    public synchronized void setLinesAndScores(List<Component> newLines, List<Component> newScores) {
         boolean hasLines = newLines != null;
         boolean hasScores = newScores != null;
 
@@ -165,20 +165,20 @@ public class Sidebar {
         }
     }
 
-    public synchronized void updateLines(List<Component> lines) {
-        updateLinesAndScores(lines, null);
+    public synchronized void setLines(List<Component> lines) {
+        setLinesAndScores(lines, null);
     }
 
-    public synchronized void updateLines(Component... lines) {
-        updateLines(Arrays.stream(lines).toList());
+    public synchronized void setLines(Component... lines) {
+        setLines(Arrays.stream(lines).toList());
     }
 
-    public synchronized void updateScores(List<Component> scores) {
-        updateLinesAndScores(null, scores);
+    public synchronized void setScores(List<Component> scores) {
+        setLinesAndScores(null, scores);
     }
 
     public synchronized void updateScores(Component... scores) {
-        updateScores(Arrays.stream(scores).toList());
+        setScores(Arrays.stream(scores).toList());
     }
 
     public synchronized void addLineAndScore(Component line, Component score) {
