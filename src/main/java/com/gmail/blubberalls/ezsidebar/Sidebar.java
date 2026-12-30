@@ -45,14 +45,14 @@ public class Sidebar {
     }
 
     public Component getLine(int lineNumber) {
-        if (lineNumber < 0 || lineNumber > MAX_LINES)
+        if (lineNumber < 0 || lineNumber >= MAX_LINES)
             return null;
 
         return lines[lineNumber];
     }
 
     public Component getScore(int lineNumber) {
-        if (lineNumber < 0 || lineNumber > MAX_LINES)
+        if (lineNumber < 0 || lineNumber >= MAX_LINES)
             return null;
 
         return scores[lineNumber];
