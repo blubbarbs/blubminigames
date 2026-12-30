@@ -90,7 +90,7 @@ sidebar:
               type: int
               description: Number of line to edit
               min: 1
-              max: 16
+              max: 15
 
               branches:
                 delete:

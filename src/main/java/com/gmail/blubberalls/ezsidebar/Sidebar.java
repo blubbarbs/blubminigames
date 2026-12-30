@@ -18,7 +18,7 @@ public class Sidebar {
 
     public Sidebar(Collection<Player> players) {
         if (players != null)
-            players.forEach(this::sendInitializationPackets);
+            players.forEach(this::registerPlayer);
     }
 
     public Sidebar(Player... players) {
@@ -36,8 +36,8 @@ public class Sidebar {
     public int getSize() {
         int size = 0;
 
-        for (Component component : lines) {
-            if (component != null)
+        for (int i = 0; i < MAX_LINES; i++) {
+            if (lines[i] != null || scores[i] != null)
                 size++;
         }
 
@@ -75,7 +75,7 @@ public class Sidebar {
             Component line = lines[i];
             Component score = scores[i];
 
-            if (line != null && score != null)
+            if (line != null || score != null)
                 PacketHandler.sendPacket(player, PacketHandler.createScoreUpdatePacket(i, line, score));
         }
     }
@@ -156,6 +156,9 @@ public class Sidebar {
         }
 
         for (int i = MAX_LINES - 1; i > linesToUpdate.length - 1; i++) {
+            if (lines[i] == null && scores[i] == null)
+                continue;
+
             lines[i] = null;
             scores[i] = null;
             sendPacketToAll(PacketHandler.createScoreResetPacket(i));
