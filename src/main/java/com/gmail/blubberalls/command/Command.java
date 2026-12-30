@@ -175,6 +175,10 @@ public class Command implements Iterable<Command> {
         return name;
     }
 
+    public String getAlias() {
+        return name;
+    }
+
     public List<String> getAliases() {
         return List.copyOf(aliases);
     }

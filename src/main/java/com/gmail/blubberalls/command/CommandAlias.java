@@ -32,6 +32,11 @@ public class CommandAlias extends Command {
 
     @Override
     public String getName() {
+        return command.getName();
+    }
+
+    @Override
+    public String getAlias() {
         return alias;
     }
 
