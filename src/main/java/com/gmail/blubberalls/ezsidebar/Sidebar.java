@@ -14,7 +14,6 @@ public class Sidebar {
     private Component title = Component.empty();
     private Component[] lines = new Component[MAX_LINES];
     private Component[] scores = new Component[MAX_LINES];
-    private int size = 0;
     private boolean visible = true;
 
     public Sidebar(Collection<Player> players) {
@@ -34,15 +33,22 @@ public class Sidebar {
         return title;
     }
 
-    public Component getLine(int lineNumber) {
-        assert lineNumber >= 0 && lineNumber < size;
+    public int getSize() {
+        int size = 0;
 
+        for (Component component : lines) {
+            if (component != null)
+                size++;
+        }
+
+        return size;
+    }
+
+    public Component getLine(int lineNumber) {
         return lines[lineNumber];
     }
 
     public Component getScore(int lineNumber) {
-        assert lineNumber >= 0 && lineNumber < size;
-
         return scores[lineNumber];
     }
 
@@ -51,23 +57,11 @@ public class Sidebar {
     }
 
     public List<Component> getLines() {
-        ArrayList<Component> lineList = new ArrayList<>(size);
-
-        for (int i = 0; i < size; i++) {
-            lineList.add(lines[i]);
-        }
-
-        return lineList;
+        return Arrays.stream(lines).toList();
     }
 
     public List<Component> getScores() {
-        ArrayList<Component> scoreList = new ArrayList<>(size);
-
-        for (int i = 0; i < size; i++) {
-            scoreList.add(scores[i]);
-        }
-
-        return scoreList;
+        return Arrays.stream(scores).toList();
     }
 
     protected void sendInitializationPackets(Player player) {
@@ -77,11 +71,12 @@ public class Sidebar {
         PacketHandler.sendPacket(player, PacketHandler.createObjectivePacket(PacketHandler.ObjectivePacketActions.ADD, title));
         PacketHandler.sendPacket(player, PacketHandler.createDisplaySidebarPacket());
 
-        for (int i = 0; i < size; i++) {
+        for (int i = 0; i < MAX_LINES; i++) {
             Component line = lines[i];
             Component score = scores[i];
 
-            PacketHandler.sendPacket(player, PacketHandler.createScoreUpdatePacket(i, line, score));
+            if (line != null && score != null)
+                PacketHandler.sendPacket(player, PacketHandler.createScoreUpdatePacket(i, line, score));
         }
     }
 
@@ -129,34 +124,42 @@ public class Sidebar {
         if (!hasLines && !hasScores)
             return;
 
-        assert !hasScores || !hasLines || newLines.size() == newScores.size();
+        int numLines = newLines == null ? 0 : newLines.size();
+        int numScores =  newScores == null ? 0 : newScores.size();
+        boolean[] linesToUpdate = new boolean[Math.max(numLines, numScores)];
 
-        int newSize = hasLines ? newLines.size() : newScores.size();
+        if (hasLines) {
+            for (int i = 0; i < newLines.size(); i++) {
+                Component line = newLines.get(i);
 
-        for (int i = 0; i < newSize; i++) {
-            boolean needsUpdate = false;
-
-            if (hasLines && !Objects.equals(newLines.get(i), lines[i])) {
-                needsUpdate = true;
-                lines[i] = newLines.get(i);
+                if (!Objects.equals(lines[i], line)) {
+                    linesToUpdate[i] = true;
+                    lines[i] = line;
+                }
             }
+        }
 
-            if (hasScores && !Objects.equals(newScores.get(i), scores[i])) {
-                needsUpdate = true;
-                scores[i] = newScores.get(i);
+        if (hasScores) {
+            for (int i = 0; i < newScores.size(); i++) {
+                Component score = newScores.get(i);
+
+                if (!Objects.equals(scores[i], score)) {
+                    linesToUpdate[i] = true;
+                    scores[i] = score;
+                }
             }
+        }
 
-            if (needsUpdate)
+        for (int i = 0; i < linesToUpdate.length; i++) {
+            if (linesToUpdate[i])
                 sendPacketToAll(PacketHandler.createScoreUpdatePacket(i, lines[i], scores[i]));
         }
 
-        for (int i = newSize; i < size; i++) {
+        for (int i = MAX_LINES - 1; i > linesToUpdate.length - 1; i++) {
             lines[i] = null;
             scores[i] = null;
             sendPacketToAll(PacketHandler.createScoreResetPacket(i));
         }
-
-        size = newSize;
     }
 
     public synchronized void updateLines(List<Component> lines) {
@@ -176,12 +179,19 @@ public class Sidebar {
     }
 
     public synchronized void addLineAndScore(Component line, Component score) {
-        assert size != MAX_LINES;
+        int nextFreeIndex = MAX_LINES;
 
-        lines[size] = line;
-        scores[size] = score;
-        sendPacketToAll(PacketHandler.createScoreUpdatePacket(size, line, score));
-        size++;
+        for (int i = 0; i < MAX_LINES; i++) {
+            if (lines[i] == null && scores[i] == null) {
+                nextFreeIndex = i;
+                break;
+            }
+        }
+
+        if (nextFreeIndex == MAX_LINES)
+            return;
+
+        updateLineAndScore(nextFreeIndex, line, score);
     }
 
     public synchronized void addLine(Component line) {
@@ -189,11 +199,9 @@ public class Sidebar {
     }
 
     public synchronized void updateLineAndScore(int lineNumber, Component line, Component score) {
-        assert lineNumber >= 0 && lineNumber < size;
-
         lines[lineNumber] = line;
         scores[lineNumber] = score;
-        sendPacketToAll(PacketHandler.createScoreUpdatePacket(size, line, score));
+        sendPacketToAll(PacketHandler.createScoreUpdatePacket(lineNumber, line, score));
     }
 
     public synchronized void updateLine(int lineNumber, Component line) {
@@ -205,17 +213,9 @@ public class Sidebar {
     }
 
     public synchronized void deleteLine(int lineNumber) {
-        assert lineNumber >= 0 && lineNumber < size;
-
-        for (int i = lineNumber; lineNumber < size - 1; lineNumber++) {
-            lines[i] = lines[i + 1];
-            sendPacketToAll(PacketHandler.createScoreUpdatePacket(i, lines[i], scores[i]));
-        }
-
-        lines[size - 1] = null;
-        scores[size - 1] = null;
-        sendPacketToAll(PacketHandler.createScoreResetPacket(size - 1));
-        size--;
+        lines[lineNumber] = null;
+        scores[lineNumber] = null;
+        sendPacketToAll(PacketHandler.createScoreResetPacket(lineNumber));
     }
 
     public synchronized void setVisible(boolean visible) {

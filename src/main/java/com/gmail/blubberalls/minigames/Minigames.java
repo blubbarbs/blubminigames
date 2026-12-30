@@ -4,6 +4,7 @@ import com.gmail.blubberalls.MobPilot.MobController;
 import com.gmail.blubberalls.MobPilot.MobPilot;
 import com.gmail.blubberalls.command.CommandLoader;
 import com.gmail.blubberalls.ezpdc.PDC;
+import com.gmail.blubberalls.ezsidebar.Sidebar;
 import com.gmail.blubberalls.minigames.command.customargtypes.MinigameArgumentType;
 import com.gmail.blubberalls.minigames.mobhunt.MobHunt;
 import com.jeff_media.morepersistentdatatypes.DataType;
@@ -12,6 +13,7 @@ import com.mojang.brigadier.LiteralMessage;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
+import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Mob;
@@ -30,6 +32,7 @@ public class Minigames extends JavaPlugin implements Listener {
     private static Minigames instance;
     private static HashMap<UUID, Minigame> SESSIONS_BY_UUID = new HashMap<>();
     private static HashMap<String, Minigame> SESSIONS_BY_NAME = new HashMap<>();
+    private static Sidebar SIDEBAR = new Sidebar();
 
     public static class Keys {
         public static PDC.Key<UUID> MINIGAME_KEY = new PDC.Key<>("minigame", DataType.UUID);
@@ -101,6 +104,39 @@ public class Minigames extends JavaPlugin implements Listener {
         });
 
         MobHunt.registerCommands();
+
+        CommandLoader.getCommand(this, "sidebar.join").setExecutor((sender, command, args) -> {
+            SIDEBAR.registerPlayer((Player) sender);
+            return 1;
+        });
+        CommandLoader.getCommand(this, "sidebar.leave").setExecutor((sender, command, args) -> {
+            SIDEBAR.unregisterPlayer((Player) sender);
+            return 1;
+        });
+        CommandLoader.getCommand(this, "sidebar.edit.title.title").setExecutor((sender, command, args) -> {
+            SIDEBAR.updateTitle(Component.text(args.getString("title")));
+            return 1;
+        });
+        CommandLoader.getCommand(this, "sidebar-edit-display").setExecutor((sender, command, args) -> {
+            SIDEBAR.setVisible(args.getBoolean("display_score"));
+            return 1;
+        });
+        CommandLoader.getCommand(this, "sidebar-add-line").setExecutor((sender, command, args) -> {
+            SIDEBAR.addLine(Component.text(args.getString("text")));
+            return 1;
+        });
+        CommandLoader.getCommand(this, "sidebar-delete-line").setExecutor((sender, command, args) -> {
+            SIDEBAR.deleteLine(args.getInt("line") - 1);
+            return 1;
+        });
+        CommandLoader.getCommand(this, "sidebar-edit-line-text").setExecutor((sender, command, args) -> {
+            SIDEBAR.updateLine(args.getInt("line") - 1, Component.text(args.getString("text")));
+            return 1;
+        });
+        CommandLoader.getCommand(this, "sidebar-edit-line-score").setExecutor((sender, command, args) -> {
+            SIDEBAR.updateScore(args.getInt("line") - 1, Component.text(args.getString("text")));
+            return 1;
+        });
 
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
             CommandDispatcher<CommandSourceStack> dispatcher = event.registrar().getDispatcher();

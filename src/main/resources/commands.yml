@@ -46,3 +46,66 @@ mobhunt:
           description: The item
           tag: mh-item
           type: itemstack
+
+sidebar:
+  description: Base command for the sidebar
+
+  branches:
+    join:
+      description: Joins the sidebar
+    leave:
+      description: Leaves the sidebar
+    addline:
+      description: Adds a line to the scoreboard
+
+      sequence:
+        <text>:
+          type: greedy_string
+          tag: sidebar-add-line
+    edit:
+      description: Editing the sidebar
+
+      branches:
+        title:
+          description: Edit the title
+
+          sequence:
+            <title>:
+              description: Title
+              type: greedy_string
+
+        display_score:
+          description: Display the score
+
+          sequence:
+            <display_score>:
+              tag: sidebar-edit-display
+              type: bool
+
+        line:
+          description: Edit the line
+
+          sequence:
+            <line>:
+              type: int
+              description: Number of line to edit
+              min: 1
+              max: 16
+
+              branches:
+                delete:
+                  tag: sidebar-delete-line
+                  description: Deletes the line
+                text:
+                  description: Line text
+                  sequence:
+                    <text>:
+                      tag: sidebar-edit-line-text
+                      type: greedy_string
+                score:
+                  description: Line score
+
+                  sequence:
+                    <text>:
+                      tag: sidebar-edit-line-score
+                      type: greedy_string
