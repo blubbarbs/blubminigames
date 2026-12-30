@@ -73,10 +73,10 @@ public class Command implements Iterable<Command> {
     }
 
     public static final Requirement DEFAULT_REQUIREMENT = (command, sender) -> {
-        if (command.isPlayerOnly && !(sender instanceof Player))
+        if (command.isPlayerOnly() && !(sender instanceof Player))
             return false;
 
-        if (command.permission != null && sender instanceof Player player && !player.hasPermission(command.permission))
+        if (command.getPermission() != null && sender instanceof Player player && !player.hasPermission(command.permission))
             return false;
 
         return true;
@@ -260,7 +260,7 @@ public class Command implements Iterable<Command> {
 
     public Command setExecutor(Executor executor) {
         this.executor = (command, context) -> {
-            return executor.onCommand(context.getSource().getSender(), this, new CommandArguments(context));
+            return executor.onCommand(context.getSource().getSender(), command, new CommandArguments(context));
         };
 
         return this;
@@ -269,7 +269,7 @@ public class Command implements Iterable<Command> {
     public Command setTabCompleter(TabCompleter tabCompleter) {
         this.tabCompleter = ( command, context, suggestions) -> {
             CommandSender sender =  context.getSource().getSender();
-            List<String> customSuggestions = tabCompleter.onTabComplete(sender, this, suggestions.getRemaining(), new CommandArguments(context));
+            List<String> customSuggestions = tabCompleter.onTabComplete(sender, command, suggestions.getRemaining(), new CommandArguments(context));
 
             customSuggestions.stream()
                     .filter(s -> s.toLowerCase(Locale.ROOT).startsWith(suggestions.getRemainingLowerCase()))
