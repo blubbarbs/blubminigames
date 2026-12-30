@@ -6,6 +6,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.*;
 import com.mojang.brigadier.tree.CommandNode;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
+import io.papermc.paper.command.brigadier.argument.ArgumentTypes;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -61,6 +62,7 @@ public class CommandLoader {
                         section.getInt("max", Integer.MAX_VALUE)
                 )
         );
+        registerDefaultType("int_range", ArgumentTypes.integerRange());
         registerDefaultType("long", (ConfigurationSection section) ->
                 LongArgumentType.longArg(
                         section.getLong("min", Long.MIN_VALUE),
@@ -79,9 +81,21 @@ public class CommandLoader {
                         section.getDouble("max", Double.MAX_VALUE)
                 )
         );
-        registerDefaultType("player", io.papermc.paper.command.brigadier.argument.ArgumentTypes.player());
-        registerDefaultType("pos", io.papermc.paper.command.brigadier.argument.ArgumentTypes.finePosition());
-        registerDefaultType("block_pos", io.papermc.paper.command.brigadier.argument.ArgumentTypes.blockPosition());
+        registerDefaultType("double_range", ArgumentTypes.doubleRange());
+        registerDefaultType("time", (ConfigurationSection section) -> {
+            return section.contains("min") ? ArgumentTypes.time(section.getInt("min")) : ArgumentTypes.time();
+        });
+        registerDefaultType("player", ArgumentTypes.player());
+        registerDefaultType("players", ArgumentTypes.players());
+        registerDefaultType("player_profiles", ArgumentTypes.playerProfiles());
+        registerDefaultType("entity", ArgumentTypes.entity());
+        registerDefaultType("entities", ArgumentTypes.entities());
+        registerDefaultType("location", ArgumentTypes.finePosition());
+        registerDefaultType("block", ArgumentTypes.blockPosition());
+        registerDefaultType("itemstack",  ArgumentTypes.itemStack());
+        registerDefaultType("item_predicate", ArgumentTypes.itemPredicate());
+        registerDefaultType("blockstate", ArgumentTypes.blockState());
+        registerDefaultType("block_predicate", ArgumentTypes.blockInWorldPredicate());
     }
 
     private static void reloadPlugin(Plugin plugin) {

@@ -4,7 +4,6 @@ mobhunt:
 
   branches:
     lobby:
-      aliases: [arena]
       description: Base command for lobby related commands
 
       sequence:
@@ -38,3 +37,12 @@ mobhunt:
         <lobby>:
           tag: mh-create
           type: string
+
+    item:
+      description: Test test test
+
+      sequence:
+        <item>:
+          description: The item
+          tag: mh-item
+          type: itemstack
