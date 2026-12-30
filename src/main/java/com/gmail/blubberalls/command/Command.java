@@ -176,11 +176,11 @@ public class Command implements Iterable<Command> {
     }
 
     public List<String> getAliases() {
-        return this.aliases;
+        return List.copyOf(aliases);
     }
 
     public List<CommandAlias> getAliasCommands() {
-        return this.aliasCommands;
+        return List.copyOf(aliasCommands);
     }
 
     public String getTag() {
@@ -336,14 +336,8 @@ public class Command implements Iterable<Command> {
             }
         }
 
-        for (Command child : children.values()) {
-            for (CommandAlias alias : aliasCommands) {
-                alias.getBrigadierNode().addChild(child.getBrigadierNode());
-
-                for (CommandAlias childAlias : child.getAliasCommands()) {
-                    alias.getBrigadierNode().addChild(childAlias.getBrigadierNode());
-                }
-            }
+        for (CommandAlias alias : aliasCommands) {
+            brigadierNode.getChildren().forEach(alias.getBrigadierNode()::addChild);
         }
     }
 

@@ -4,7 +4,6 @@ import com.gmail.blubberalls.command.interfaces.*;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
-import org.bukkit.Bukkit;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.plugin.Plugin;
 
@@ -152,8 +151,6 @@ public class CommandAlias extends Command {
 
     @Override
     void build() {
-        Bukkit.getLogger().info("Building " + getPath() + " for alias " + alias);
-
         LiteralArgumentBuilder<CommandSourceStack> aliasBuilder = Commands.literal(alias);
 
         aliasBuilder.requires(command.getBrigadierNode().getRequirement());
