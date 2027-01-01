@@ -20,7 +20,7 @@ public abstract class Minigame implements Listener {
     private String name;
     private UUID uuid = null;
     private ArrayList<Player> players = new ArrayList<>();
-    private MinigameState state = null;
+    protected MinigameState state = null;
 
     protected Minigame(String sessionName, String type) {
         this.name = sessionName;
@@ -30,6 +30,10 @@ public abstract class Minigame implements Listener {
     void register(UUID uuid) {
         this.uuid = uuid;
         this.state = MinigameState.LOBBY;
+    }
+
+    public void start() {
+        this.initialize();
     }
 
     void deregister() {
@@ -60,25 +64,6 @@ public abstract class Minigame implements Listener {
         return state;
     }
 
-    public void start() {
-        state = MinigameState.INITIALIZE;
-
-        Bukkit.getPluginManager().registerEvents(this, Minigames.getInstance());
-        initialize();
-
-        state = MinigameState.RUNNING;
-    }
-
-    public void end() {
-        state = MinigameState.DEINITIALIZE;
-
-        deinitialize();
-        HandlerList.unregisterAll(this);
-
-        state = MinigameState.END;
-        Minigames.deregister(this);
-    }
-
     public void addPlayer(Player player) {
         if (!isRegistered())
             return;
@@ -103,12 +88,24 @@ public abstract class Minigame implements Listener {
         }
     }
 
-    protected void initialize() {}
+    protected void initialize() {
+        state = MinigameState.INITIALIZE;
+        Bukkit.getPluginManager().registerEvents(this, Minigames.getInstance());
+    }
+    protected void run() {
+        state = MinigameState.RUNNING;
+    }
     protected void initializePlayer(Player player) {}
     protected void reinitializePlayer(Player player) {}
     protected void quitPlayer(Player player) {}
     protected void deinitializePlayer(Player player) {}
-    protected void deinitialize() {}
+    protected void deinitialize() {
+        state = MinigameState.DEINITIALIZE;
+        HandlerList.unregisterAll(this);
+    }
+    protected void end() {
+        state = MinigameState.END;
+    }
 
     @EventHandler
     protected void onPlayerJoin(PlayerJoinEvent event) {

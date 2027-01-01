@@ -13,6 +13,9 @@ mobhunt:
           minigame_state: lobby
 
           branches:
+            start:
+              tag: mh-lobby-start
+              description: Starts the arena
             join:
               tag: mh-lobby-join
               description: Joins a lobby

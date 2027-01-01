@@ -21,6 +21,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.server.PluginDisableEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.HashMap;
@@ -162,7 +163,6 @@ public class Minigames extends JavaPlugin implements Listener {
 
     @Override
     public void onDisable() {
-
     }
 
     public static Minigames getInstance() {
@@ -181,5 +181,14 @@ public class Minigames extends JavaPlugin implements Listener {
 
         controller.setPilot(event.getPlayer());
         event.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onPreDisable(PluginDisableEvent event) {
+        if (event.getPlugin() != this)
+            return;
+
+        for (Minigame minigame : SESSIONS_BY_UUID.values())
+            minigame.end();
     }
 }
